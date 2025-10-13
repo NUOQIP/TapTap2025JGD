@@ -26,6 +26,7 @@ namespace JGD.Player
         private Collider2D _collider; // 玩家自身的碰撞体
         private bool _isGrounded; // 角色是否在地面上
         private float _horizontalMove; // 水平移动输入值
+        private int _jumpCount; // 已跳跃次数
 
         private void Awake()
         {
@@ -91,9 +92,17 @@ namespace JGD.Player
             // 只有在地面上时才能跳跃
             if (_isGrounded)
             {
+                // 重置跳跃次数
+                _jumpCount = 1;
+                // 使用冲量模式施加一个向上的力
+                _rb.AddForce(new Vector2(0f, playerConfig.jumpForce), ForceMode2D.Impulse);
+            }else if(_jumpCount < playerConfig.maxJumpCount) // 多段跳
+            {
+                _jumpCount++;
                 // 使用冲量模式施加一个向上的力
                 _rb.AddForce(new Vector2(0f, playerConfig.jumpForce), ForceMode2D.Impulse);
             }
+
         }
     }
 }

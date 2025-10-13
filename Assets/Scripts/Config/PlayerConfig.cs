@@ -16,5 +16,9 @@ namespace JGD.Config
         [Header("跳跃")]
         [Tooltip("玩家的跳跃力度")]
         public float jumpForce = 10f;
+
+        [Header("跳跃次数")]
+        [Tooltip("玩家多段跳次数限制")]
+        public int maxJumpCount = 2;
     }
 }
