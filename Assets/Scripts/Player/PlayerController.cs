@@ -32,18 +32,18 @@ namespace JGD.Player
         {
             _rb = GetComponent<Rigidbody2D>();
             _collider = GetComponent<Collider2D>();
+
+            // 重力修改
+            _rb.gravityScale = playerConfig.gravity;
         }
 
         private void Update()
         {
             // 使用 OverlapBox 进行地面检测
-            // 1. 计算检测盒的中心点：位于玩家碰撞体底部中心下方一点点的位置
+            // 计算检测盒的中心点：位于玩家碰撞体底部中心下方一点点的位置
             Vector2 boxCenter = (Vector2)transform.position + new Vector2(0, -_collider.bounds.extents.y - 0.05f);
-            
-            // 2. 计算检测盒的大小：宽度比玩家稍宽，高度很小
+            // 计算检测盒的大小：宽度比玩家稍宽，高度很小
             Vector2 boxSize = new Vector2(_collider.bounds.size.x + groundCheckWidthPadding, 0.1f);
-
-            // 3. 执行检测
             _isGrounded = Physics2D.OverlapBox(boxCenter, boxSize, 0, groundLayer);
         }
 

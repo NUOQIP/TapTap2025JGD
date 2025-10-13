@@ -17,6 +17,10 @@ namespace JGD.Config
         [Tooltip("玩家的跳跃力度")]
         public float jumpForce = 10f;
 
+        [Header("重力")]
+        [Tooltip("玩家受到的重力大小")]
+        public float gravity = 20f;
+
         [Header("跳跃次数")]
         [Tooltip("玩家多段跳次数限制")]
         public int maxJumpCount = 2;
