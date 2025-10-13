@@ -18,7 +18,7 @@ namespace JGD.World
             {
                 if (logCollision)
                 {
-                    Debug.Log($"玩家与墙体 '{gameObject.name}' 发生碰撞。");
+                    Debug.Log($"墙体 '{gameObject.name}' 碰撞");
                 }
 
                 // 未来可以在这里发布事件，例如
