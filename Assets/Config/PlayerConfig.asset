@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: PlayerConfig
   m_EditorClassIdentifier: 
   moveSpeed: 5
-  jumpForce: 6
-  gravity: 20
+  jumpForce: 6.5
+  gravity: 1.5
   maxJumpCount: 2
