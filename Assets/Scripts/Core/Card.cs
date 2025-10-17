@@ -7,15 +7,13 @@ namespace CardCore.Core
 {
     public class Card : MonoBehaviour
     {
-        [Header("卡牌配置")]
-        public int styleId;
+        [Header("卡牌配置")] public int styleId;
         public string description;
         public List<Vector2Int> containerShape;
         public List<Vector2Int> executionSequence;
         public int cardCost;
 
-        [Header("运行时数据")]
-        private Dictionary<Vector2Int, Spell> _container = new Dictionary<Vector2Int, Spell>();
+        [Header("运行时数据")] private Dictionary<Vector2Int, Spell> _container = new Dictionary<Vector2Int, Spell>();
         private Dictionary<Vector2Int, Spell> _occupiedPositions = new Dictionary<Vector2Int, Spell>();
 
         public void Initialize(CardStyleData data)
@@ -38,6 +36,7 @@ namespace CardCore.Core
                     Debug.LogError($"位置 {pos} 不在卡牌的有效范围内");
                     return false;
                 }
+
                 if (_occupiedPositions.ContainsKey(pos))
                 {
                     Debug.LogError($"位置 {pos} 已被 {_occupiedPositions[pos].spellName} 占据");
@@ -113,10 +112,11 @@ namespace CardCore.Core
                     if (!seenSpells.Contains(spellId))
                     {
                         spells.Add(spell);
-seenSpells.Add(spellId);
+                        seenSpells.Add(spellId);
                     }
                 }
             }
+
             return spells;
         }
 
@@ -149,6 +149,7 @@ seenSpells.Add(spellId);
             {
                 Debug.Log(result.ToString());
             }
+
             return results;
         }
 
@@ -159,6 +160,7 @@ seenSpells.Add(spellId);
             {
                 totalValue += s.value;
             }
+
             Debug.Log($"收集到总数值: {totalValue}");
             return totalValue;
         }
@@ -176,6 +178,7 @@ seenSpells.Add(spellId);
                     Debug.Log($"应用修饰 '{modifier.spellName}' 于 '{spell.spellName}', 数值从 {oldValue} 变为 {modifiedValue}");
                 }
             }
+
             return modifiedValue;
         }
 

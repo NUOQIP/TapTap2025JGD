@@ -2,6 +2,9 @@ using UnityEngine;
 using CardCore.Architecture.Services;
 using CardCore.Managers;
 using CardCore.Architecture.StateMachine;
+using CardCore.Architecture.Input;
+using CardCore.Game.Inventory;
+using CardCore.UI;
 
 namespace CardCore.Game.Initializer
 {
@@ -17,10 +20,16 @@ namespace CardCore.Game.Initializer
             // 清理旧的服务实例，以防重载场景
             ServiceLocator.Clear();
 
-            // --- 注册管理器服务 ---
+            // --- 注册管理器服务 (MonoBehaviour) ---
+            RegisterManager<InputManager>();
             RegisterManager<SpellManager>();
             RegisterManager<CardManager>();
-            RegisterManager<UIManager>(); // 假设你有一个UIManager
+            RegisterManager<UIManager>();
+
+            // --- 注册系统服务 (Plain C#) ---
+            ServiceLocator.Register(new BackpackSystem());
+            Debug.Log("服务已注册: BackpackSystem");
+
 
             // --- 初始化状态机 ---
             if (stateMachine != null)

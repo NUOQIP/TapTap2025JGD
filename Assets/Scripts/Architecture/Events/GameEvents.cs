@@ -8,17 +8,22 @@ namespace CardCore.Architecture.Events
     /// </summary>
     public static class GameEvents
     {
-        // 示例事件：当卡牌执行完毕时触发
+        // Gameplay Events
         public struct CardExecuted
         {
             public Card Card;
             public List<Data.SpellResult> Results;
         }
 
-        // 示例事件：当玩家回合开始时触发
+        // State Machine Events
         public struct PlayerTurnStarted
         {
             public int TurnNumber;
         }
+
+        // Input Events
+        public const string OnInventoryTogglePressed = "OnInventoryTogglePressed";
+        public const string OnMapTogglePressed = "OnMapTogglePressed";
+        public const string OnEndTurnPressed = "OnEndTurnPressed";
     }
 }
