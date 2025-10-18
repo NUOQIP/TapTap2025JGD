@@ -1,146 +1,161 @@
-# CardCore - Unity 游戏框架
-
-欢迎使用 CardCore 框架！这是一个基于 Unity、为卡牌游戏量身打造的、注重“高内聚、低耦合”设计原则的健壮游戏框架。它在您之前设计的词条系统的基础上，引入了服务定位器、事件管理器和状态机等核心概念，为未来的功能扩展提供了坚实的基础。
+# CardCore
 
 ## 核心系统详解
 
 ### 1. 服务定位器 (Service Locator)
 
-**位置**: `Scripts/Architecture/Services/ServiceLocator.cs`
+位置: `Scripts/Architecture/Services/ServiceLocator.cs`
 
-服务定位器是一个全局的静态类，充当所有核心服务（Services）的中心注册表。
+职责: 全局注册/获取服务，避免滥用单例与硬引用。
 
-- **作用**: 允许你在游戏中的任何地方获取对核心服务的引用，而无需创建复杂的依赖链或滥用单例。
-- **核心方法**:
-  - `ServiceLocator.Register<T>(T service)`: 在游戏启动时，将一个服务的实例注册到定位器中。
-  - `ServiceLocator.Get<T>()`: 获取指定类型 `T` 的服务实例。
-
-**工作流程**:
-1. 游戏启动时，一个名为 `GameInitializer` 的脚本会负责创建所有核心服务（如 `CardManager`, `SpellManager`）的实例。
-2. `GameInitializer` 将这些实例注册到 `ServiceLocator` 中。
-3. 游戏中的任何其他脚本（如 `GameController`）都可以通过 `ServiceLocator.Get<CardManager>()` 来获取 `CardManager` 的实例并使用它。
+工作流程：
+1) `GameInitializer` 在启动时创建并注册服务（`CardManager`, `SpellManager`, `UIManager`, `InputManager` 等）；
+2) 其他模块通过 `ServiceLocator.Get<T>()` 获取依赖；
+3) 服务跨场景存活（`DontDestroyOnLoad`）。
 
 ### 2. 事件管理器 (Event Manager)
 
-**位置**: `Scripts/Architecture/Events/EventManager.cs`
+位置: `Scripts/Architecture/Events/EventManager.cs`
 
-事件管理器是一个全局的、基于字符串键和泛型参数的发布/订阅系统。
+职责: 发布/订阅（Pub/Sub）中心，解耦“谁触发-谁响应”。支持无参与带参事件。
 
-- **作用**: 允许游戏的不同部分在完全不了解对方的情况下进行通信。例如，当一张卡牌被执行后，`Card` 类可以触发一个 `CardExecuted` 事件，而 `UIManager` 和 `SoundManager` 可以监听此事件并做出相应的反应（更新界面、播放音效）。
-- **核心方法**:
-  - `EventManager.StartListening<T>(string eventName, Action<T> listener)`: 开始监听一个带有 `T` 类型参数的事件。
-  - `EventManager.StopListening<T>(string eventName, Action<T> listener)`: 停止监听。
-  - `EventManager.TriggerEvent<T>(string eventName, T eventArgs)`: 触发一个事件，并传递参数。
-
-**工作流程**:
-1. **定义事件**: 在 `Scripts/Architecture/Events/GameEvents.cs` 中定义事件相关的数据结构（如 `CardExecutedEvent`）。
-2. **监听事件**: 接收方（如 `UIManager`）在 `OnEnable` 中调用 `StartListening` 来订阅它感兴趣的事件。
-3. **触发事件**: 发送方（如 `Card` 类）在完成某个动作后，调用 `TriggerEvent` 来广播事件和相关数据。
-4. **响应事件**: 接收方的回调函数被触发，执行相应的逻辑。
+典型事件：
+- `OnPlayerTurnStarted<T>`（带参）
+- `OnCardExecuted<T>`（带参）
+- `OnInventoryTogglePressed`（无参）
+- `OnEndTurnPressed`（无参）
 
 ### 3. 游戏状态机 (Game State Machine)
 
-**位置**: `Scripts/Architecture/StateMachine/`
+位置: `Scripts/Architecture/StateMachine/`
 
-状态机用于管理游戏的宏观流程，确保游戏逻辑在任何时候都处于一个明确定义的状态。
+职责: 管理游戏宏观流程。提供 `IState(Enter/Update/Exit)` 与 `GameStateMachine.ChangeState()`。
 
-- **核心组件**:
-  - `IState`: 所有状态的基类接口，定义了 `Enter`, `Update`, `Exit` 方法。
-  - `GameStateMachine`: 一个 MonoBehaviour，持有当前状态并负责在 `Update` 循环中调用当前状态的 `Update` 方法，以及切换状态。
-- **具体状态**: 存放在 `Scripts/Game/States/` 目录下，例如：
-  - `GameSetupState`: 游戏开始时的准备阶段，负责初始化服务、加载数据等。
-  - `PlayerTurnState`: 玩家回合，等待玩家操作。
-  - `EnemyTurnState`: 敌人回合。
-  - `GameOverState`: 游戏结束状态。
+内置状态：`GameSetupState` → `PlayerTurnState` ↔ `EnemyTurnState`。
 
-**工作流程**:
-1. 游戏开始时，`GameStateMachine` 进入初始状态（如 `GameSetupState`）。
-2. `GameSetupState` 的 `Enter` 方法被调用，执行所有初始化逻辑。
-3. 初始化完成后，`GameSetupState` 会请求 `GameStateMachine` 切换到下一个状态（如 `PlayerTurnState`）。
-4. `GameStateMachine` 会先调用 `GameSetupState` 的 `Exit` 方法，然后调用 `PlayerTurnState` 的 `Enter` 方法。
-5. 游戏现在处于 `PlayerTurnState`，并在每个 `Update` 帧中执行该状态的 `Update` 逻辑。
+### 4. 输入管理器 (Input Manager)
+
+位置: `Scripts/Architecture/Input/InputManager.cs`
+
+职责: 唯一监听硬件输入模块，将物理输入转换为语义事件。
+
+默认映射（可扩展）：
+- I / B → `GameEvents.OnInventoryTogglePressed`
+- M → `GameEvents.OnMapTogglePressed`
+- Space → `GameEvents.OnEndTurnPressed`
+
+### 5. 背包系统 (Backpack System)
+
+位置: `Scripts/Game/Inventory/BackpackSystem.cs`
+
+职责: 管理玩家拥有的多张 `Card`（法杖/背包）。
+
+接口：
+- `AddCardToBackpack(Card)`
+- `GetActiveCard()`
+- `SwitchToNextCard()`
+
+---
 
 ## 项目结构
 
 ```
 Assets/
-├── Editor/
-├── Prefabs/
+├── Editor/                              # 编辑器扩展（生成器、导入器等）
+│   ├── CardCoreGeneratorWindow.cs        # 一键生成 Spell/CardStyle/Card 预制体
+│   └── JsonImporter.cs                   # 从 JSON 导入 ScriptableObject（可选）
+├── Prefabs/                             # 生成的 Card 预制体
 ├── Resources/
+│   ├── Spells/                           # SpellData 资源
+│   └── CardStyles/                       # CardStyleData 资源
 └── Scripts/
-    ├── Architecture/         # 框架的核心组件 (通用、可复用)
-    │   ├── Events/           # 事件管理器 和 事件定义
-    │   ├── Services/         # 服务定位器 和 服务接口
-    │   └── StateMachine/     # 状态机基类
-    │
-    ├── Core/                 # 游戏的核心玩法机制 (词条、卡牌)
-    │   ├── ...
-    │
-    ├── Data/                 # ScriptableObjects 和数据结构
-    │   ├── ...
-    │
-    ├── Game/                 # 具体的游戏逻辑实现
-    │   ├── Controllers/      # 游戏主控制器 (GameController)
-    │   ├── Initializer/      # 游戏初始化器 (GameInitializer)
-    │   └── States/           # 游戏状态机的具体状态实现
-    │
-    ├── Managers/             # 各种管理器 (之前创建的)
-    │   ├── CardManager.cs
-    │   └── SpellManager.cs
-    │
-    └── UI/                   # UI 相关的脚本
-        └── UIManager.cs
+    ├── Architecture/
+    │   ├── Events/                       # EventManager + GameEvents
+    │   ├── Input/                        # InputManager（硬件→语义事件）
+    │   ├── Services/                     # ServiceLocator
+    │   └── StateMachine/                 # IState + GameStateMachine
+    ├── Core/                             # Spell/Card 核心机制
+    ├── Data/                             # ScriptableObjects 与数据结构
+    ├── Game/                             # 高层玩法逻辑
+    │   ├── Controllers/                  # GameController（示例）
+    │   ├── Initializer/                  # GameInitializer（创建/注册服务）
+    │   ├── Inventory/                    # BackpackSystem
+    │   └── States/                       # GameSetup/PlayerTurn/EnemyTurn
+    ├── Managers/                         # SpellManager/CardManager
+    └── UI/                               # UIManager（事件驱动 UI）
 ```
-
-## 如何使用和扩展框架
-
-### 场景设置
-
-1.  在场景中创建一个名为 `_App` 的空 GameObject。
-2.  将以下三个脚本挂载到 `_App` 上：
-    - `GameInitializer`: 负责在游戏开始时创建并注册所有服务。
-    - `GameStateMachine`: 负责管理游戏流程。
-    - `UIManager` (或其他全局管理器)。
-3.  将 `GameController` 挂载到场景中的另一个对象上，它将负责处理具体的回合逻辑。
-
-### 添加一个新功能（例如：玩家受到伤害时屏幕闪红）
-
-1.  **定义事件**: 在 `GameEvents.cs` 中，创建一个新的事件结构体。
-    ```csharp
-    public struct PlayerDamagedEvent
-    {
-        public int DamageAmount;
-    }
-    ```
-
-2.  **触发事件**: 在造成伤害的地方（可能在 `BaseSpell.cs` 或某个战斗逻辑类中），触发这个事件。
-    ```csharp
-    // ... 造成伤害后 ...
-    var eventData = new PlayerDamagedEvent { DamageAmount = 10 };
-    EventManager.TriggerEvent("OnPlayerDamaged", eventData);
-    ```
-
-3.  **监听事件**: 在 `UIManager.cs` 中，监听这个事件。
-    ```csharp
-    void OnEnable()
-    {
-        EventManager.StartListening<PlayerDamagedEvent>("OnPlayerDamaged", HandlePlayerDamage);
-    }
-
-    void OnDisable()
-    {
-        EventManager.StopListening<PlayerDamagedEvent>("OnPlayerDamaged", HandlePlayerDamage);
-    }
-
-    private void HandlePlayerDamage(PlayerDamagedEvent eventData)
-    {
-        Debug.Log($"玩家受到 {eventData.DamageAmount} 点伤害，屏幕闪红！");
-        // 在这里实现屏幕闪红的视觉效果
-    }
-    ```
-
-通过这种方式，伤害计算逻辑和 UI 表现逻辑被完全分离开来，它们通过 `EventManager` 这个“中间人”进行通信，实现了低耦合。
 
 ---
 
-这个框架为您提供了一个强大而灵活的起点。祝您开发顺利！
+## 快速开始与生成器 (Editor)
+
+### 场景最小配置
+1) 在空场景创建 `_App` GameObject；
+2) 给 `_App` 添加 `GameInitializer` 与 `GameStateMachine` 组件；
+3) 将 `_App` 自身拖到 `GameInitializer.stateMachine` 字段；
+4) 可选：添加 `GameController` 到任意对象（示例使用）。
+
+提示：`GameInitializer` 会自动创建并注册 `InputManager/SpellManager/CardManager/UIManager` 等服务；`BackpackSystem` 作为纯 C# 服务直接注册。
+
+### 一键生成内容：CardCore Generator
+
+打开窗口：菜单 `CardCore/生成器`（快捷键 Ctrl/Cmd + Shift + G）。
+
+窗口包含 3 个页签：
+1) 法术数据
+   - 填写 `id/name/type/manaCost/shape(0,0;0,1)/description`
+   - Base：选择 `action`
+   - Value：`value/locked`
+   - Modifier：`operation/direction/range/targetTypes(多选)`
+   - Global：可选 `luaScript`
+   - 点击“创建 法术数据”→ 输出到 `Assets/Resources/Spells/*.asset`
+
+2) 卡样式
+   - 填写 `styleId/description/cardCost`
+   - `container` 与 `executionSequence` 采用 `x,y;...` 文本（例：`1,1;1,2;1,3;...`）
+   - 点击“创建 卡样式数据”→ 输出到 `Assets/Resources/CardStyles/CardStyle_{id}.asset`
+
+3) 卡牌预制体
+   - 选择 `CardStyleData`
+   - 填写预制体名称（可空，默认 `Card_{styleId}`）
+   - 点击“创建 卡牌预制体”→ 输出到 `Assets/Prefabs/*.prefab`，并写入 `Card` 组件字段
+
+目录保障：生成器会确保 `Assets/Resources/Spells`、`Assets/Resources/CardStyles`、`Assets/Prefabs` 自动存在。
+
+---
+
+## 事件与数据流示例
+
+1) 结束回合（玩家按下空格）
+- InputManager 检测 Space → 触发 `GameEvents.OnEndTurnPressed`
+- PlayerTurnState 监听该事件 → 切换至 EnemyTurnState
+
+2) 执行卡牌（由 GameController 驱动或 UI 按钮触发）
+- 从 BackpackSystem 获取激活 Card → `card.ExecuteSpells()`
+- Card：收集 Value → 应用 Modifier → 执行 Base/Global → 返回 `List<SpellResult>`
+- Card 广播 `OnCardExecuted` 事件 → UIManager/日志/音频 各自响应
+
+3) 新玩法模块接入建议
+- 先定义公共“事件/服务”接口，再实现逻辑类，尽量避免直接引用现有模块
+- 在 `GameInitializer` 注册服务；使用处通过 `ServiceLocator.Get<T>()` 获取
+
+---
+
+## 扩展示例：新增“法力系统”
+
+1) 新建 `PlayerManaSystem`（纯 C# 服务），提供 `TrySpendMana/Regenerate`，在 `GameInitializer` 注册；
+2) 在 `Card.ExecuteSpells()` 里获取服务并校验 `GetTotalManaCost()`；
+3) 通过 `EventManager` 广播 `OnManaChanged`，`UIManager` 监听更新显示。
+
+---
+
+## 常见问题 (FAQ)
+
+Q: 生成器的坐标/形状格式是什么？
+A: 使用 `x,y;...`。如单格 `0,0`，水平两格 `0,0;0,1`。
+
+Q: 运行时报找不到资源？
+A: 确保资源位于 `Assets/Resources/...`，并与 `SpellManager/CardManager` 的加载路径一致。
+
+Q: 如何支持手柄/触摸？
+A: 在 `InputManager` 增加按键/手柄/触摸映射，并触发同名 `GameEvents`。其他模块无需修改。
