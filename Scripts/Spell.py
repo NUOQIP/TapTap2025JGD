@@ -65,7 +65,7 @@ class Spell:
         }
         return shape_map.get(self.spell_shape, [(0, 0)])
 
-    # 执行法术效果 (子类重写)
+    # 执行法术效果
     def execute(self, target=None):
         pass
 
