@@ -30,13 +30,6 @@ class Card:
     # 旋转坐标辅助方法
     @staticmethod
     def _rotate_coords(coords, angle):
-        """旋转坐标
-        Args:
-            coords: 坐标列表 [(x1, y1), (x2, y2), ...]
-            angle: 旋转角度 (0, 90, 180, 270)
-        Returns:
-            旋转后的坐标列表
-        """
         if angle == 0:
             return coords
         elif angle == 90:
