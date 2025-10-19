@@ -36,7 +36,6 @@ class Card:
             spell_desc="数值X"
         )
         self.append_spell_location(spell, value_location)
-        self.backpack_active[value_location[0]][value_location[1]] = spell
         self.card_value = spell['spell_value']
 
     # 放置法术词条
@@ -74,16 +73,16 @@ class Card:
             x = location[0] + dx
             y = location[1] + dy
             self.backpack_active[x][y] = 2
-        self.backpack_content.append(spell)
+        self.backpack_content.append([spell, location, rotation])
         return True
 
     # 统计执行法术数量 (作为施法时间)
     def get_exec_spell_count(self):
-        count = 0
-        for spell in self.backpack_content:
-            if spell['spell_type'] == Spell.SpellType.damage or spell['spell_type'] == Spell.SpellType.draw:
-                count += 1
-        return count
+        pass
+
+    # 获取执行法术列表
+    def get_exec_spell_list(self):
+        pass
 
 
     # 法术合法性检查(背包内有且只能有一个number法术)
