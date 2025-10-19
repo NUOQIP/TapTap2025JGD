@@ -6,7 +6,7 @@ class Card:
     card_id = -1  # 卡牌编号
     card_name = "默认卡牌名称"  # 卡牌名称
     card_value = 0  # 卡牌数值
-    backpack_content = [] # 卡牌背包(内容)[Spell,占用格]
+    backpack_content = []  # 卡牌背包(内容)[Spell,占用格]
     backpack_active = [  # 卡牌背包(激活)[0:无,1:空闲,2:占用]
         [0, 0, 0, 0, 0],
         [0, 1, 1, 1, 0],
@@ -20,7 +20,7 @@ class Card:
 
     # -------- 卡牌方法 --------
 
-    # 实例化 数值放置
+    # 实例化含数值放置
     def __init__(self, card_id, card_name, value=5, value_location=(1, 1)):
         self.card_id = card_id
         self.card_name = card_name
@@ -31,15 +31,65 @@ class Card:
             spell_name="数值",
             spell_type=Spell.SpellType.number,
             spell_shape=Spell.SpellShape.small_rect,
-            spell_value=value
+            spell_value=value,
+            spell_rare=0,
+            spell_desc="数值X"
         )
-
+        self.append_spell_location(spell, value_location)
         self.backpack_active[value_location[0]][value_location[1]] = spell
-        self.card_value = value
+        self.card_value = spell['spell_value']
 
-    # 基础合法性检查(背包内必须含有number法术)
-    def check_base(self):
-        for item in self.backpack_active:
+    # 放置法术词条
+    def append_spell_location(self, spell, location, rotation=0):
+        shape_coords = spell.get_shape_coords()
+        # 旋转处理
+        def rotate(coords, angle):
+            if angle == 0:
+                return coords
+            elif angle == 90:
+                return [(-y, x) for x, y in coords]
+            elif angle == 180:
+                return [(-x, -y) for x, y in coords]
+            elif angle == 270:
+                return [(y, -x) for x, y in coords]
+            else:
+                raise ValueError("只支持0/90/180/270度旋转")
+        rotated_coords = rotate(shape_coords, rotation)
+        # 规范化坐标（左上角为0,0）
+        min_x = min(x for x, y in rotated_coords)
+        min_y = min(y for x, y in rotated_coords)
+        norm_coords = [(x - min_x, y - min_y) for x, y in rotated_coords]
+        rows = len(self.backpack_active)
+        cols = len(self.backpack_active[0])
+        # 检查所有格子是否可用
+        for dx, dy in norm_coords:
+            x = location[0] + dx
+            y = location[1] + dy
+            if x < 0 or x >= rows or y < 0 or y >= cols:
+                return False  # 越界
+            if not isinstance(self.backpack_active[x][y], int) or self.backpack_active[x][y] != 1:
+                return False  # 非空闲格或已被占用
+        # 放置法术
+        for dx, dy in norm_coords:
+            x = location[0] + dx
+            y = location[1] + dy
+            self.backpack_active[x][y] = 2
+        self.backpack_content.append(spell)
+        return True
+
+    # 统计执行法术数量 (作为施法时间)
+    def get_exec_spell_count(self):
+        count = 0
+        for spell in self.backpack_content:
+            if spell['spell_type'] == Spell.SpellType.damage or spell['spell_type'] == Spell.SpellType.draw:
+                count += 1
+        return count
 
 
-    # 数值法术初始化
+    # 法术合法性检查(背包内有且只能有一个number法术)
+    def check_spell(self):
+        number_spell_count = 0
+        for spell in self.backpack_content:
+            if spell['spell_type'] == Spell.SpellType.number:
+                number_spell_count += 1
+        return number_spell_count == 1
