@@ -26,7 +26,13 @@ class Card:
         self.card_name = card_name
 
         # 实例化数值法术
-        spell =
+        spell = Spell.Spell(
+            spell_id=1,
+            spell_name="数值",
+            spell_type=Spell.SpellType.number,
+            spell_shape=Spell.SpellShape.small_rect,
+            spell_value=value
+        )
 
         self.backpack_active[value_location[0]][value_location[1]] = spell
         self.card_value = value

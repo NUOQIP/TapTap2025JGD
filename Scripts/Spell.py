@@ -41,26 +41,68 @@ SPELL_STRATEGY_MAP = {
 class Spell:
     def __init__(self, spell_id=-1, spell_name="默认",
                  spell_type=SpellType.damage, spell_shape=SpellShape.small_rect,
-                 spell_value=0, spell_rare=0
+                 spell_value=0, spell_rare=0, spell_desc=""
                  ):
         """
-        :param spell_id: 法术编号 (默认-1)
+        :param spell_id: 法术编号 (默认-1,[创建-1,读取ID])
         :param spell_name: 法术名称 (默认"默认")
         :param spell_type: 法术类型 (默认伤害型)
         :param spell_shape: 法术形状 (默认小矩形)
         :param spell_value: 法术数值 (默认0, 仅数值型法术有效)
         :param spell_value: 法术稀有度 (默认0)
+        :param spell_desc: 法术描述 (默认"")
         """
-        self.spell_id = spell_id
-        self.spell_name = spell_name
-        self.spell_type = spell_type
-        self.spell_shape = spell_shape
-        self.spell_value = spell_value
-        self.spell_rare = spell_rare
+        if spell_id < 0:
+            self.spell_id = spell_id
+            self.spell_name = spell_name
+            self.spell_type = spell_type
+            self.spell_shape = spell_shape
+            self.spell_value = spell_value
+            self.spell_rare = spell_rare
+            self.spell_desc = spell_desc
+        else:
+            self.read_spell(spell_id)
+
+    # 读取文件法术
+    def read_spell(self, spell_id):
+        import json
+        import os
+        spells_path = os.path.join(os.path.dirname(__file__), './Spells/spells.json')
+        try:
+            with open(spells_path, 'r', encoding='utf-8') as f:
+                spells = json.load(f)
+            for spell in spells:
+                if spell.get('spell_id') == spell_id:
+                    self.spell_id = spell.get('spell_id', -1)
+                    self.spell_name = spell.get('spell_name', "默认")
+                    # 枚举类型转换
+                    self.spell_type = SpellType[spell.get('spell_type', 'damage')]
+                    self.spell_shape = SpellShape[spell.get('spell_shape', 'small_rect')]
+                    self.spell_value = spell.get('spell_value', 0)
+                    self.spell_rare = spell.get('spell_rare', 0)
+                    self.spell_desc = spell.get('spell_desc', "")
+                    return
+            # 未找到法术
+            self.spell_id = -1
+            self.spell_name = "未知法术"
+            self.spell_type = SpellType.damage
+            self.spell_shape = SpellShape.small_rect
+            self.spell_value = 0
+            self.spell_rare = 0
+            self.spell_desc = ""
+        except Exception as e:
+            print(f"读取法术失败: {e}")
+            self.spell_id = -1
+            self.spell_name = "读取失败"
+            self.spell_type = SpellType.damage
+            self.spell_shape = SpellShape.small_rect
+            self.spell_value = 0
+            self.spell_rare = 0
+            self.spell_desc = ""
 
     # 获取法术属性
     def get_spell_attr(self):
-        return [self.spell_id, self.spell_name, self.spell_type, self.spell_shape, self.spell_value, self.spell_rare]
+        return [self.spell_id, self.spell_name, self.spell_type, self.spell_shape, self.spell_value, self.spell_rare, self.spell_desc]
 
     # 获取形状坐标(相对)
     def get_shape_coords(self):
