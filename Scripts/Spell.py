@@ -47,7 +47,8 @@ class Spell:
             'spell_shape': kwargs.get('spell_shape', SpellShape.small_rect),
             'spell_value': kwargs.get('spell_value', 0),
             'spell_rare': kwargs.get('spell_rare', 0),
-            'spell_desc': kwargs.get('spell_desc', '')
+            'spell_desc': kwargs.get('spell_desc', ''),
+            'spell_trigger': kwargs.get('spell_trigger', False)
         }
         self.data = default
         # 支持直接传入字典
@@ -69,6 +70,7 @@ class Spell:
         import json
         import os
         spells_path = os.path.join(os.path.dirname(__file__), './Spells/spells.json')
+        # 读取失败时重置数据
         def _reset_spell_data(name):
             self.data['spell_id'] = -1
             self.data['spell_name'] = name
@@ -77,6 +79,7 @@ class Spell:
             self.data['spell_value'] = 0
             self.data['spell_rare'] = 0
             self.data['spell_desc'] = ""
+            self.data['spell_trigger'] = False
         try:
             with open(spells_path, 'r', encoding='utf-8') as f:
                 spells = json.load(f)

@@ -33,7 +33,8 @@ class Card:
             spell_shape=Spell.SpellShape.small_rect,
             spell_value=value,
             spell_rare=0,
-            spell_desc="数值X"
+            spell_desc="数值X",
+            spell_trigger=False
         )
         self.append_spell_location(spell, value_location)
         self.card_value = spell['spell_value']
@@ -41,6 +42,7 @@ class Card:
     # 放置法术词条
     def append_spell_location(self, spell, location, rotation=0):
         shape_coords = spell.get_shape_coords()
+
         # 旋转处理
         def rotate(coords, angle):
             if angle == 0:
@@ -53,6 +55,7 @@ class Card:
                 return [(y, -x) for x, y in coords]
             else:
                 raise ValueError("只支持0/90/180/270度旋转")
+
         rotated_coords = rotate(shape_coords, rotation)
         # 规范化坐标（左上角为0,0）
         min_x = min(x for x, y in rotated_coords)
@@ -78,12 +81,16 @@ class Card:
 
     # 统计执行法术数量 (作为施法时间)
     def get_exec_spell_count(self):
-        pass
+        return len(self.get_exec_spell_list())
 
     # 获取执行法术列表
     def get_exec_spell_list(self):
-        pass
+        exec_spell_list = []
+        # 遍历执行路径占用
 
+        # 检查路径上法术ID是否相同
+
+        return exec_spell_list
 
     # 法术合法性检查(背包内有且只能有一个number法术)
     def check_spell(self):
