@@ -1,4 +1,5 @@
 from enum import Enum
+from SpellStrategy import *
 
 
 # 法术类型
@@ -29,25 +30,39 @@ class SpellShape(Enum):
     t_shape = 11  # T形
 
 
-class Spell:
-    # ------ 法术属性 ------
-    spell_id = -1  # 法术编号
-    spell_name = "默认"  # 法术名称
-    spell_type = SpellType.damage  # 默认伤害型
-    spell_shape = SpellShape.small_rect  # 默认小矩形
+# 策略注册表
+SPELL_STRATEGY_MAP = {
+    SpellType.damage: DamageSpellStrategy(),
+    SpellType.draw: DrawSpellStrategy(),
+    # 可继续扩展其他类型
+}
 
-    def __init__(self, spell_id=-1, spell_name="默认", spell_type=SpellType.damage, spell_shape=SpellShape.small_rect, spell_value=0):
+
+class Spell:
+    def __init__(self, spell_id=-1, spell_name="默认",
+                 spell_type=SpellType.damage, spell_shape=SpellShape.small_rect,
+                 spell_value=0, spell_rare=0
+                 ):
+        """
+        :param spell_id: 法术编号 (默认-1)
+        :param spell_name: 法术名称 (默认"默认")
+        :param spell_type: 法术类型 (默认伤害型)
+        :param spell_shape: 法术形状 (默认小矩形)
+        :param spell_value: 法术数值 (默认0, 仅数值型法术有效)
+        :param spell_value: 法术稀有度 (默认0)
+        """
         self.spell_id = spell_id
         self.spell_name = spell_name
         self.spell_type = spell_type
         self.spell_shape = spell_shape
         self.spell_value = spell_value
+        self.spell_rare = spell_rare
 
-    # 合法性检查
-    def check_valid(self):
-        pass
+    # 获取法术属性
+    def get_spell_attr(self):
+        return [self.spell_id, self.spell_name, self.spell_type, self.spell_shape, self.spell_value, self.spell_rare]
 
-    # 获取形状坐标
+    # 获取形状坐标(相对)
     def get_shape_coords(self):
         shape_map = {
             SpellShape.small_rect: [(0, 0)],
@@ -67,5 +82,8 @@ class Spell:
 
     # 执行法术效果
     def execute(self, target=None):
-        pass
-
+        strategy = SPELL_STRATEGY_MAP.get(self.spell_type)
+        if strategy:
+            strategy.execute(self, target)
+        else:
+            print(f"未实现 {self.spell_type} 类型法术效果")

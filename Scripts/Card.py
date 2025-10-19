@@ -4,9 +4,10 @@ import Spell
 class Card:
     # -------- 卡牌属性 --------
     card_id = -1  # 卡牌编号
-    card_name = "默认"  # 卡牌名称
+    card_name = "默认卡牌名称"  # 卡牌名称
     card_value = 0  # 卡牌数值
-    backpack = [  # 卡牌背包
+    backpack_content = [] # 卡牌背包(内容)[Spell,占用格]
+    backpack_active = [  # 卡牌背包(激活)[0:无,1:空闲,2:占用]
         [0, 0, 0, 0, 0],
         [0, 1, 1, 1, 0],
         [0, 1, 1, 1, 0],
@@ -25,13 +26,14 @@ class Card:
         self.card_name = card_name
 
         # 实例化数值法术
-        spell = Spell.NumberSpell(spell_id=0, spell_name="数值", spell_shape=Spell.Shape.small_rect, spell_value=value)
+        spell =
 
-        self.backpack[value_location[0]][value_location[1]] = spell
+        self.backpack_active[value_location[0]][value_location[1]] = spell
         self.card_value = value
 
     # 基础合法性检查(背包内必须含有number法术)
     def check_base(self):
-        pass
+        for item in self.backpack_active:
+
 
     # 数值法术初始化
