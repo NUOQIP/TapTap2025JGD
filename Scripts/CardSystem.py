@@ -8,11 +8,26 @@ class CardSystem:
     card_area_draw = []  # 抽排区
 
     def __init__(self):
-        pass
+           # 初始化各区为空列表
+           self.card_area_deck = []
+           self.card_area_discord = []
+           self.card_area_hand = []
+           self.card_area_draw = []
 
     # 抽牌
     def draw_by_num(self, draw_num = 1):
-        pass
+            # 从牌堆抽牌到手牌区
+            drawn_cards = []
+            for _ in range(draw_num):
+                if not self.card_area_deck:
+                    # 牌堆为空，自动洗牌
+                    self.shuffle()
+                    if not self.card_area_deck:
+                        break  # 仍然没有牌可抽
+                card = self.card_area_deck.pop(0)
+                self.card_area_hand.append(card)
+                drawn_cards.append(card)
+            return drawn_cards
 
     # 弃牌
     def discard_by_index(self, discard_index = 0):
@@ -27,20 +42,24 @@ class CardSystem:
 
     # 洗牌
     def shuffle(self):
-        pass
+           # 将弃牌区全部洗入牌堆并打乱
+           import random
+           self.card_area_deck.extend(self.card_area_discord)
+           self.card_area_discord.clear()
+           random.shuffle(self.card_area_deck)
 
     # 获取当前手牌
     def get_hand(self):
-        pass
+           return self.card_area_hand
 
     # 获取当前牌堆
     def get_deck(self):
-        pass
+           return self.card_area_deck
 
     # 获取当前弃牌
     def get_discord(self):
-        pass
+           return self.card_area_discord
 
     # 获取当前抽牌
     def get_draw(self):
-        pass
+           return self.card_area_draw
