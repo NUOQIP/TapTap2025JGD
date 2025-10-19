@@ -165,8 +165,8 @@ class Card:
             if 0 <= row < len(self.backpack_content_id) and 0 <= col < len(self.backpack_content_id[0]):
                 spell_id = self.backpack_content_id[row][col]
 
-                # 检查该格子是否有法术（ID >= 0），且未被访问过
-                if spell_id >= 0 and spell_id not in visited_spell_ids:
+                # 检查该格子是否有法术(ID >= 0), 且未被访问过, 且可触发
+                if spell_id >= 0 and spell_id not in visited_spell_ids and self.backpack_content[spell_id][0].spell_trigger:
                     visited_spell_ids.add(spell_id)
                     # 将法术添加到执行列表
                     if spell_id < len(self.backpack_content):

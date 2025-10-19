@@ -19,4 +19,16 @@
         "spell_desc": "发动神秘的力量从抽排堆抽取X张牌",
         "spell_trigger": true
     }
+    ,
+    {
+        "spell_id": 3,
+        "spell_name": "暴击火球",
+        "spell_type": "damage",
+        "spell_shape": "small_rect",
+        "spell_value": 10,
+        "spell_rare": 3,
+        "spell_desc": "造成双倍伤害的火球",
+        "spell_trigger": true,
+        "spell_custom": {"crit": 2}
+    }
 ]
