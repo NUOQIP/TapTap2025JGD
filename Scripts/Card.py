@@ -48,6 +48,17 @@ class Card:
         min_y = min(y for x, y in coords)
         return [(x - min_x, y - min_y) for x, y in coords]
 
+    # 执行法术
+    def exec_spell(self):
+        self.card_value = self.get_card_value()  # 重置卡片数值
+        # 执行非触发法术
+
+
+        # 执行触发法术
+        exec_spell_list = self.get_exec_spell_list()
+        for spell in exec_spell_list:
+            spell.exec_spell()
+
     # 获取法术占用的规范化坐标
     def _get_spell_normalized_coords(self, spell, rotation):
         shape_coords = spell.get_shape_coords()
@@ -77,10 +88,10 @@ class Card:
     def append_spell_location(self, spell, location, rotation=0):
         # 获取规范化坐标
         norm_coords = self._get_spell_normalized_coords(spell, rotation)
-        
+
         rows = len(self.backpack_active)
         cols = len(self.backpack_active[0])
-        
+
         # 检查所有格子是否可用
         for dx, dy in norm_coords:
             x = location[0] + dx
@@ -166,13 +177,21 @@ class Card:
                 spell_id = self.backpack_content_id[row][col]
 
                 # 检查该格子是否有法术(ID >= 0), 且未被访问过, 且可触发
-                if spell_id >= 0 and spell_id not in visited_spell_ids and self.backpack_content[spell_id][0].spell_trigger:
+                if spell_id >= 0 and spell_id not in visited_spell_ids and self.backpack_content[spell_id][
+                    0].spell_trigger:
                     visited_spell_ids.add(spell_id)
                     # 将法术添加到执行列表
                     if spell_id < len(self.backpack_content):
                         exec_spell_list.append(self.backpack_content[spell_id][0])  # [0]是spell对象
 
         return exec_spell_list
+
+    # 获取卡牌数值(从backpack_content中获取number法术)
+    def get_card_value(self):
+        for spell in self.backpack_content:
+            if spell['spell_type'] == Spell.SpellType.number:
+                return spell['spell_value']
+        return -1
 
     # 法术合法性检查(背包内有且只能有一个number法术)
     def check_spell(self):
