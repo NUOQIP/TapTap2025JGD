@@ -51,12 +51,6 @@ class Card:
     # 规范化坐标辅助方法
     @staticmethod
     def _normalize_coords(coords):
-        """规范化坐标，使左上角为(0,0)
-        Args:
-            coords: 坐标列表 [(x1, y1), (x2, y2), ...]
-        Returns:
-            规范化后的坐标列表
-        """
         min_x = min(x for x, y in coords)
         min_y = min(y for x, y in coords)
         return [(x - min_x, y - min_y) for x, y in coords]
