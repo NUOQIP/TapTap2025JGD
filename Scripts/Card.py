@@ -14,6 +14,13 @@ class Card:
         [0, 1, 1, 1, 0],
         [0, 0, 0, 0, 0]
     ]
+    backpack_content_id = [ # 卡牌背包(对应格词条ID)
+        [-1, -1, -1, -1, -1],
+        [-1, -1, -1, -1, -1],
+        [-1, -1, -1, -1, -1],
+        [-1, -1, -1, -1, -1],
+        [-1, -1, -1, -1, -1]
+    ]
     backpack_exec = [  # 卡牌背包(执行)
         [1, 1], [1, 2], [1, 3]
     ]
@@ -71,11 +78,17 @@ class Card:
                 return False  # 越界
             if not isinstance(self.backpack_active[x][y], int) or self.backpack_active[x][y] != 1:
                 return False  # 非空闲格或已被占用
+        
+        # 获取当前词条的索引（即将添加的索引）
+        spell_index = len(self.backpack_content)
+        
         # 放置法术
         for dx, dy in norm_coords:
             x = location[0] + dx
             y = location[1] + dy
-            self.backpack_active[x][y] = 2
+            self.backpack_active[x][y] = 2  # 标记为占用
+            self.backpack_content_id[x][y] = spell_index  # 记录词条ID
+        
         self.backpack_content.append([spell, location, rotation])
         return True
 
@@ -86,10 +99,23 @@ class Card:
     # 获取执行法术列表
     def get_exec_spell_list(self):
         exec_spell_list = []
+        visited_spell_ids = set()  # 用于去重，记录已访问的法术ID
+        
         # 遍历执行路径占用
-
-        # 检查路径上法术ID是否相同
-
+        for position in self.backpack_exec:
+            row, col = position[0], position[1]
+            
+            # 检查坐标是否合法
+            if 0 <= row < len(self.backpack_content_id) and 0 <= col < len(self.backpack_content_id[0]):
+                spell_id = self.backpack_content_id[row][col]
+                
+                # 检查该格子是否有法术（ID >= 0），且未被访问过
+                if spell_id >= 0 and spell_id not in visited_spell_ids:
+                    visited_spell_ids.add(spell_id)
+                    # 将法术添加到执行列表
+                    if spell_id < len(self.backpack_content):
+                        exec_spell_list.append(self.backpack_content[spell_id][0])  # [0]是spell对象
+        
         return exec_spell_list
 
     # 法术合法性检查(背包内有且只能有一个number法术)
