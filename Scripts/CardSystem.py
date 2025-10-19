@@ -36,8 +36,10 @@ class CardSystem:
         self.card_area_discord.append(card) # 添加弃牌
         return card
 
-    # 出牌 (弃牌)
+    # 出牌 (本质是先执行后弃牌)
     def play_by_index(self, play_index = 0):
+        card = self.card_area_hand[play_index]
+        card.exec_spell()
         return self.discard_by_index(play_index)
 
     # 洗牌
