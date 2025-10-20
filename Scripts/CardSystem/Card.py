@@ -209,6 +209,10 @@ class Card:
 
         return exec_spell_list
 
+    # 获取卡牌编号
+    def get_card_id(self):
+        return self.card_id
+
     # 法术合法性检查(背包内有且只能有一个number法术)
     def check_spell(self):
         number_spell_count = 0
