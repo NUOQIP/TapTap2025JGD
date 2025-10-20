@@ -8,96 +8,96 @@ class BattleSystem:
         pass
     
     # -------- 战斗流程管理 --------
+    # 开始战斗
     def start_battle(self):
-        """开始战斗"""
         pass
     
+    # 结束战斗
     def end_battle(self):
-        """结束战斗"""
         pass
     
+    # 检查战斗是否结束
     def check_battle_end(self):
-        """检查战斗是否结束"""
         pass
     
     # -------- 回合系统 --------
+    # 开始回合
     def start_turn(self):
-        """开始回合"""
         pass
     
+    # 结束回合
     def end_turn(self):
-        """结束回合"""
         pass
     
+    # 进入下一回合
     def next_turn(self):
-        """进入下一回合"""
         pass
     
     # -------- 回合数管理 --------
+    # 获取当前回合数
     def get_current_turn(self):
-        """获取当前回合数"""
         pass
     
+    # 回合数+1
     def increment_turn(self):
-        """回合数+1"""
         pass
     
     # -------- 回合行动 --------
+    # 玩家行动
     def player_action(self):
-        """玩家行动"""
         pass
     
+    # 敌人行动
     def enemy_action(self):
-        """敌人行动"""
         pass
     
     # -------- 启动回合 --------
+    # 触发回合开始事件
     def trigger_turn_start(self):
-        """触发回合开始事件"""
         pass
     
     # -------- 结束回合 --------
+    # 触发回合结束事件
     def trigger_turn_end(self):
-        """触发回合结束事件"""
         pass
     
     # -------- 重置时间轴 --------
+    # 重置时间轴
     def reset_timeline(self):
-        """重置时间轴"""
         pass
     
     # -------- 基础参数 --------
+    # 获取战斗基础参数
     def get_battle_params(self):
-        """获取战斗基础参数"""
         pass
     
+    # 设置战斗基础参数
     def set_battle_params(self, **kwargs):
-        """设置战斗基础参数"""
         pass
     
     # -------- 结算 --------
+    # 结算伤害
     def calculate_damage(self, source, target):
-        """结算伤害"""
         pass
     
+    # 结算治疗
     def calculate_heal(self, source, target):
-        """结算治疗"""
         pass
     
+    # 结算效果/Buff
     def calculate_buff(self, source, target):
-        """结算效果/Buff"""
         pass
     
     # -------- 战斗解析器 --------
+    # 解析战斗行动
     def parse_action(self, action):
-        """解析战斗行动"""
         pass
     
+    # 解析卡牌效果
     def parse_card_effect(self, card):
-        """解析卡牌效果"""
         pass
     
+    # 解析法术链
     def parse_spell_chain(self, spell_list):
-        """解析法术链"""
         pass
 

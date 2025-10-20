@@ -209,14 +209,6 @@ class Card:
 
         return exec_spell_list
 
-    # 获取卡牌数值(从backpack_content中获取number法术)
-    def get_card_value(self):
-        for item in self.backpack_content:
-            spell = item[0]
-            if spell['spell_type'] == Spell.SpellType.number:
-                return spell['spell_value']
-        return 0
-
     # 法术合法性检查(背包内有且只能有一个number法术)
     def check_spell(self):
         number_spell_count = 0
