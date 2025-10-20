@@ -12,6 +12,7 @@ class Timeline:
     def __init__(self, timeline_length=10):
         self.timeline_length = timeline_length
         self.timeline_queue = [0 for _ in range(timeline_length)]
+        self.card_queue = []  # 实例化卡牌队列
         self.current_time = 0
 
     # -------- 卡牌放置检测 --------
@@ -97,31 +98,91 @@ class Timeline:
 
     # -------- 时间轴推进 --------
     # 推进时间轴
-    def advance_timeline(self, delta_time):
-        pass
-
-    # 处理当前时间点的事件
-    def process_current_events(self):
-        pass
+    def advance_timeline(self):
+        self.current_time += 1
+        self.execute_timeline()
 
     # -------- 时间轴查询 --------
-    # 获取时间轴
+    # 获取当前时间点
     def get_timeline(self):
-        pass
+        return self.current_time
 
-    # 获取下一个事件
-    def get_next_event(self):
-        pass
+    # 获取正在执行的卡牌
+    def get_during_card(self):
+        during_cards = []
+        for card_info in self.card_queue:
+            start_time = card_info['start_time']
+            end_time = card_info['end_time']
+            # 检查当前时间是否在卡牌的执行时间段内
+            if start_time <= self.current_time < end_time:
+                during_cards.append(card_info['card'])
+        return during_cards
 
-    # 获取指定时间的所有事件
+    # 获取整条时间轴所有卡牌
+    def get_all_cards(self):
+        return self.card_queue.copy()
+
+    # 获取指定时间点的所有卡牌
     def get_events_at_time(self, time):
-        pass
+        if time < 0 or time >= self.timeline_length:
+            return []
+        
+        events = []
+        for card_info in self.card_queue:
+            start_time = card_info['start_time']
+            end_time = card_info['end_time']
+            # 检查指定时间是否在卡牌的执行时间段内
+            if start_time <= time < end_time:
+                events.append(card_info['card'])
+        return events
 
-    # -------- 放入重叠检测 --------
-    # 检查时间轴重叠
-    def check_overlap(self, event, time):
-        pass
+    # 获取指定时间点结束的卡牌
+    def get_ending_cards_at_time(self, time):
+        ending_cards = []
+        for card_info in self.card_queue:
+            if card_info['end_time'] == time:
+                ending_cards.append(card_info['card'])
+        return ending_cards
 
-    # 解决时间轴重叠冲突
-    def resolve_overlap(self, events):
-        pass
+    # 获取时间轴的可视化表示
+    def get_timeline_visual(self):
+        visual = []
+        for i, slot in enumerate(self.timeline_queue):
+            if slot == 0:
+                visual.append(f"[{i}:空]")
+            else:
+                card_info = self.card_queue[slot - 1]
+                card_name = card_info['card'].card_name
+                visual.append(f"[{i}:{card_name}]")
+        return " ".join(visual)
+
+    # 检查时间轴是否为空
+    def is_empty(self):
+        return len(self.card_queue) == 0
+
+    # 获取时间轴剩余空间
+    def get_available_slots(self):
+        available = []
+        start = None
+        
+        for i in range(self.timeline_length):
+            if self.timeline_queue[i] == 0:
+                if start is None:
+                    start = i
+            else:
+                if start is not None:
+                    available.append((start, i))
+                    start = None
+        
+        # 如果最后一段是空闲的
+        if start is not None:
+            available.append((start, self.timeline_length))
+        
+        return available
+
+    # 重置时间轴到指定时间
+    def reset_to_time(self, time):
+        if time < 0 or time >= self.timeline_length:
+            return False
+        self.current_time = time
+        return True
