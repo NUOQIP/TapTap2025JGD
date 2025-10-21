@@ -7,13 +7,15 @@ class Timeline:
     timeline_queue = [0 for _ in range(timeline_length)]  # 时间轴队列
     card_queue = []  # 卡牌队列 {card, start_time, end_time}
     current_time = 0  # 当前时间点
+    target = None  # 时间轴目标（执行卡牌时的默认目标）
 
     # 初始化时间轴
-    def __init__(self, timeline_length=10):
+    def __init__(self, timeline_length=10, target=None):
         self.timeline_length = timeline_length
         self.timeline_queue = [0 for _ in range(timeline_length)]
         self.card_queue = []  # 实例化卡牌队列
         self.current_time = 0
+        self.target = target
 
     # -------- 卡牌放置检测 --------
     # 添加卡牌到时间轴
@@ -88,19 +90,29 @@ class Timeline:
         self.current_time = 0
 
     # 执行时间轴
-    def execute_timeline(self):
+    def execute_timeline(self, target=None):
+        """
+        在当前时间点执行到期的卡牌。
+        :param target: 可选，覆盖时间轴默认 target 的目标对象
+        """
+        effective_target = target if target is not None else self.target
         for card_info in self.card_queue:
             card = card_info['card']
             end_time = card_info['end_time']
             # 检查是否在时间点
             if self.current_time == end_time:
-                card.exec_spell()
+                card.exec_spell(target=effective_target)
 
     # -------- 时间轴推进 --------
     # 推进时间轴
-    def advance_timeline(self):
+    def advance_timeline(self, target=None):
+        """
+        推进时间轴一个单位，并在新的时间点执行到期卡牌。
+        :param target: 可选，覆盖时间轴默认 target 的目标对象
+        :return: 当前时间点
+        """
         self.current_time += 1
-        self.execute_timeline()
+        self.execute_timeline(target=target)
         return self.current_time
 
     # -------- 时间轴查询 --------
