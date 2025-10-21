@@ -5,7 +5,7 @@ class Card:
     # -------- 卡牌属性 --------
     card_id = -1  # 卡牌编号
     card_name = "默认卡牌名称"  # 卡牌名称
-    card_value = 0  # 卡牌数值
+    card_current_value = 0  # 卡牌数值
     backpack_content = []  # 卡牌背包(内容)[Spell,占用格,旋转角度]
     backpack_active = [  # 卡牌背包(激活)[0:无,1:空闲,2:占用]
         [0, 0, 0, 0, 0],
@@ -50,7 +50,7 @@ class Card:
 
     # 执行法术
     def exec_spell(self, target=None):
-        self.card_value = self.get_card_value()  # 重置卡片数值
+        self.card_current_value = self.get_card_value()  # 重置卡片数值
         # 执行非触发法术 (排除触发法术 排除重复法术)
         executed_ids = set()
         for item in self.backpack_content:
@@ -78,6 +78,10 @@ class Card:
                 return spell['spell_value']
         return 0
 
+    # 获取卡牌当前数值
+    def get_card_current_value(self):
+        return self.card_current_value
+
     # 获取法术占用的规范化坐标
     def _get_spell_normalized_coords(self, spell, rotation):
         shape_coords = spell.get_shape_coords()
@@ -102,7 +106,7 @@ class Card:
             from_dict=True
         )
         self.append_spell_location(spell, value_location)
-        self.card_value = spell['spell_value']
+        self.card_current_value = spell['spell_value']
 
     # 放置法术词条
     def append_spell_location(self, spell, location, rotation=0):
