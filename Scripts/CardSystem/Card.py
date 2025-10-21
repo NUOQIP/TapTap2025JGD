@@ -62,13 +62,13 @@ class Card:
             if sid in executed_ids:
                 continue
             executed_ids.add(sid)
-            spell.execute(target=target)
+            spell.execute(target=target, card=self)
 
         # 执行触发法术（仅限执行路径上的法术）
         exec_spell_list = self.get_exec_spell_list()
         for spell in exec_spell_list:
             if spell['spell_trigger']:
-                spell.execute(target=target)
+                spell.execute(target=target, card=self)
 
     # 获取卡牌数值(读取唯一的 number 法术值)
     def get_card_value(self):
