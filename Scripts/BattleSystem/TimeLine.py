@@ -101,6 +101,7 @@ class Timeline:
     def advance_timeline(self):
         self.current_time += 1
         self.execute_timeline()
+        return self.current_time
 
     # -------- 时间轴查询 --------
     # 获取当前时间点
@@ -109,14 +110,7 @@ class Timeline:
 
     # 获取正在执行的卡牌
     def get_during_card(self):
-        during_cards = []
-        for card_info in self.card_queue:
-            start_time = card_info['start_time']
-            end_time = card_info['end_time']
-            # 检查当前时间是否在卡牌的执行时间段内
-            if start_time <= self.current_time < end_time:
-                during_cards.append(card_info['card'])
-        return during_cards
+        return self.get_events_at_time(self.current_time)
 
     # 获取整条时间轴所有卡牌
     def get_all_cards(self):
@@ -126,7 +120,7 @@ class Timeline:
     def get_events_at_time(self, time):
         if time < 0 or time >= self.timeline_length:
             return []
-        
+
         events = []
         for card_info in self.card_queue:
             start_time = card_info['start_time']
@@ -164,7 +158,7 @@ class Timeline:
     def get_available_slots(self):
         available = []
         start = None
-        
+
         for i in range(self.timeline_length):
             if self.timeline_queue[i] == 0:
                 if start is None:
@@ -173,11 +167,11 @@ class Timeline:
                 if start is not None:
                     available.append((start, i))
                     start = None
-        
+
         # 如果最后一段是空闲的
         if start is not None:
             available.append((start, self.timeline_length))
-        
+
         return available
 
     # 重置时间轴到指定时间
