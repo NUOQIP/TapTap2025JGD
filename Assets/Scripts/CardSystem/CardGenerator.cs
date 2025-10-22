@@ -12,12 +12,19 @@ namespace CardCore.CardSystem
         public List<List<int>> five;
     }
 
+    [System.Serializable]
+    public class ExecPathsRoot
+    {
+        public List<List<List<int>>> paths_3;
+        public List<List<List<int>>> paths_4;
+        public List<List<List<int>>> paths_5;
+    }
 
     public class CardGenerator
     {
         private static readonly (int, float)[] ValueSizeWeights = { (1, 0.5f), (2, 0.3f), (3, 0.2f) };
         private System.Random rng;
-        private static ExecPathData execPaths;
+        private static Dictionary<int, List<List<Vector2Int>>> execPathsDict;
 
         public CardGenerator(int? seed = null)
         {
@@ -27,13 +34,89 @@ namespace CardCore.CardSystem
 
         private void LoadExecPaths()
         {
-            if (execPaths == null)
+            if (execPathsDict == null)
             {
+                execPathsDict = new Dictionary<int, List<List<Vector2Int>>>();
+                
                 var jsonAsset = Resources.Load<TextAsset>("Data/exec_paths");
-                // A bit of a hack to match the python json structure
-                var jsonString = jsonAsset.text.Replace("\"3\"", "\"three\"").Replace("\"4\"", "\"four\"").Replace("\"5\"", "\"five\"");
-                execPaths = JsonUtility.FromJson<ExecPathData>(jsonString);
+                if (jsonAsset == null)
+                {
+                    Debug.LogError("Failed to load Data/exec_paths from Resources");
+                    // 提供默认路径
+                    CreateDefaultPaths();
+                    return;
+                }
+
+                try
+                {
+                    // 使用 SimpleJSON 或手动解析
+                    ParseExecPathsJson(jsonAsset.text);
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError($"Failed to parse exec_paths.json: {e.Message}");
+                    CreateDefaultPaths();
+                }
             }
+        }
+
+        private void ParseExecPathsJson(string jsonText)
+        {
+            // 手动解析 JSON（因为结构是 {"3": [...], "4": [...], "5": [...]}）
+            var dict = MiniJSON.Json.Deserialize(jsonText) as Dictionary<string, object>;
+            
+            if (dict != null)
+            {
+                ParsePathsForSize(dict, "3", 3);
+                ParsePathsForSize(dict, "4", 4);
+                ParsePathsForSize(dict, "5", 5);
+            }
+        }
+
+        private void ParsePathsForSize(Dictionary<string, object> dict, string key, int size)
+        {
+            if (dict.ContainsKey(key))
+            {
+                var pathsList = dict[key] as List<object>;
+                var convertedPaths = new List<List<Vector2Int>>();
+
+                foreach (List<object> path in pathsList)
+                {
+                    var convertedPath = new List<Vector2Int>();
+                    foreach (List<object> coord in path)
+                    {
+                        if (coord.Count >= 2)
+                        {
+                            int x = System.Convert.ToInt32(coord[0]);
+                            int y = System.Convert.ToInt32(coord[1]);
+                            convertedPath.Add(new Vector2Int(x, y));
+                        }
+                    }
+                    convertedPaths.Add(convertedPath);
+                }
+
+                execPathsDict[size] = convertedPaths;
+            }
+        }
+
+        private void CreateDefaultPaths()
+        {
+            // 创建默认执行路径
+            execPathsDict = new Dictionary<int, List<List<Vector2Int>>>
+            {
+                [3] = new List<List<Vector2Int>>
+                {
+                    new List<Vector2Int> { new(1, 1), new(1, 2), new(1, 3) }
+                },
+                [4] = new List<List<Vector2Int>>
+                {
+                    new List<Vector2Int> { new(1, 1), new(1, 2), new(1, 3), new(1, 4) }
+                },
+                [5] = new List<List<Vector2Int>>
+                {
+                    new List<Vector2Int> { new(1, 1), new(1, 2), new(1, 3), new(1, 4), new(1, 5) }
+                }
+            };
         }
 
         private int ChooseValueSize()
@@ -50,18 +133,24 @@ namespace CardCore.CardSystem
 
         private List<Vector2Int> ChooseExecPath(int size)
         {
-            var paths = size switch
+            int pathSize = size switch
             {
-                1 => execPaths.three,
-                2 => execPaths.four,
-                3 => execPaths.five,
-                _ => new List<List<int>>()
+                1 => 3,
+                2 => 4,
+                3 => 5,
+                _ => 3
             };
 
-            if (paths.Count == 0) throw new System.Exception($"No exec paths found for size {size}");
-            
+            if (!execPathsDict.ContainsKey(pathSize) || execPathsDict[pathSize].Count == 0)
+            {
+                Debug.LogWarning($"No exec paths found for size {pathSize}, using default");
+                // 返回默认路径
+                return Enumerable.Range(1, pathSize).Select(i => new Vector2Int(1, i)).ToList();
+            }
+
+            var paths = execPathsDict[pathSize];
             var chosenPath = paths[rng.Next(paths.Count)];
-            return chosenPath.Select(p => new Vector2Int(p[0], p[1])).ToList();
+            return new List<Vector2Int>(chosenPath);
         }
 
         private bool PlaceValueSpell(Card card, int value, int size)

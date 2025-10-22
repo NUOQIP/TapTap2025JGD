@@ -8,7 +8,7 @@ namespace CardCore.CardSystem
     public enum SpellShape { SmallRect = 0, MediumRect = 1, LargeRect = 2, Line2 = 3, Line3 = 4, Line4 = 5, Corner3 = 6, LShape = 7, LShapeMirror = 8, ZShape = 9, ZShapeMirror = 10, TShape = 11 }
 
     [System.Serializable]
-    public class SpellData
+    public class SpellJsonData
     {
         public int spell_id;
         public string spell_name;
@@ -29,9 +29,9 @@ namespace CardCore.CardSystem
     }
 
     [System.Serializable]
-    public class SpellList
+    public class SpellDataWrapper
     {
-        public List<SpellData> spells;
+        public List<SpellJsonData> spells;
     }
 
     public class Spell
@@ -46,11 +46,16 @@ namespace CardCore.CardSystem
         public bool IsTrigger { get; private set; }
         public CustomSpellData CustomData { get; private set; }
 
-        private static List<SpellData> allSpells;
+        private static SpellJsonData[] allSpells;
         private static readonly Dictionary<SpellType, ISpellStrategy> strategyMap = new Dictionary<SpellType, ISpellStrategy>
         {
             { SpellType.Damage, new DamageSpellStrategy() },
-            { SpellType.Draw, new DrawSpellStrategy() }
+            { SpellType.Draw, new DrawSpellStrategy() },
+            { SpellType.Discard, new DiscardSpellStrategy() },
+            { SpellType.Buff, new BuffSpellStrategy() },
+            { SpellType.Muti, new MutiSpellStrategy() },
+            { SpellType.Passive, new PassiveSpellStrategy() },
+            { SpellType.Special, new SpecialSpellStrategy() }
         };
 
         public Spell(int id, string name = "Default", SpellType type = SpellType.Damage, SpellShape shape = SpellShape.SmallRect, int value = 0, int rare = 0, string desc = "", bool trigger = false, CustomSpellData custom = null)
@@ -76,7 +81,16 @@ namespace CardCore.CardSystem
             if (allSpells == null)
             {
                 var jsonAsset = Resources.Load<TextAsset>("Data/spells");
-                allSpells = JsonUtility.FromJson<SpellList>(jsonAsset.text).spells;
+                if (jsonAsset == null)
+                {
+                    Debug.LogError("Failed to load Data/spells from Resources");
+                    return;
+                }
+                
+                // JSON 是一个数组，需要包装成对象
+                string wrappedJson = "{\"spells\":" + jsonAsset.text + "}";
+                var wrapper = JsonUtility.FromJson<SpellDataWrapper>(wrappedJson);
+                allSpells = wrapper.spells.ToArray();
             }
 
             var data = allSpells.FirstOrDefault(s => s.spell_id == spellId);
