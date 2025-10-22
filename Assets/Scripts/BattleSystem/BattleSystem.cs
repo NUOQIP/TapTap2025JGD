@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using CardCore.CardSystem;
+
+namespace CardCore.BattleSystem
+{
+    public enum BattleState
+    {
+        NotStarted,
+        InProgress,
+        PlayerWin,
+        PlayerLose,
+        Draw
+    }
+
+    public class BattleSystem
+    {
+        public Unit Player { get; private set; }
+        public Unit Enemy { get; private set; }
+        public BattleState State { get; private set; }
+        public int CurrentTurn { get; private set; }
+        public int MaxTurns { get; set; }
+        public int TimelineLength { get; set; }
+        public Timeline CurrentTimeline { get; private set; }
+        public List<string> BattleLog { get; private set; } = new List<string>();
+        public event Action<BattleState> OnBattleEnd;
+
+        public BattleSystem(Unit player, Unit enemy, int timelineLength = 10, int maxTurns = 99)
+        {
+            Player = player;
+            Enemy = enemy;
+            State = BattleState.NotStarted;
+            TimelineLength = timelineLength;
+            MaxTurns = maxTurns;
+        }
+
+        public void StartBattle()
+        {
+            State = BattleState.InProgress;
+            CurrentTurn = 1;
+            BattleLog.Clear();
+            LogMessage("=== Battle Started ===");
+            LogMessage($"Player: {Player.Name} (HP: {Player.Hp}/{Player.MaxHp})");
+            LogMessage($"Enemy: {Enemy.Name} (HP: {Enemy.Hp}/{Enemy.MaxHp})");
+            StartTurn();
+        }
+
+        private void EndBattle(BattleState result)
+        {
+            State = result;
+            string message = result switch
+            {
+                BattleState.PlayerWin => "\n=== Victory! ===",
+                BattleState.PlayerLose => "\n=== Defeat! ===",
+                BattleState.Draw => "\n=== Draw! ===",
+                _ => ""
+            };
+            LogMessage(message);
+            LogMessage($"Total Turns: {CurrentTurn}");
+            OnBattleEnd?.Invoke(result);
+        }
+
+        private void CheckBattleEnd()
+        {
+            if (!Player.IsAlive() && !Enemy.IsAlive()) EndBattle(BattleState.Draw);
+            else if (!Player.IsAlive()) EndBattle(BattleState.PlayerLose);
+            else if (!Enemy.IsAlive()) EndBattle(BattleState.PlayerWin);
+            else if (CurrentTurn > MaxTurns)
+            {
+                LogMessage($"Max turns ({MaxTurns}) reached. Battle ends in a draw.");
+                EndBattle(BattleState.Draw);
+            }
+        }
+
+        private void StartTurn()
+        {
+            LogMessage($"\n--- Turn {CurrentTurn} Start ---");
+            ResetTimeline();
+            
+            // Trigger turn start events if any
+            
+            Player.UpdateBuffs();
+            Enemy.UpdateBuffs();
+            
+            LogMessage($"Player Status: HP {Player.Hp}/{Player.MaxHp}, Shield {Player.Shield}");
+            LogMessage($"Enemy Status: HP {Enemy.Hp}/{Enemy.MaxHp}, Shield {Enemy.Shield}");
+        }
+
+        public void EndTurn()
+        {
+            LogMessage($"--- Turn {CurrentTurn} End ---");
+            
+            // Trigger turn end events if any
+
+            CheckBattleEnd();
+            if (State == BattleState.InProgress)
+            {
+                NextTurn();
+            }
+        }
+
+        private void NextTurn()
+        {
+            CurrentTurn++;
+            StartTurn();
+        }
+
+        public bool PlaceCard(string actorName, Card card, int time)
+        {
+            if (CurrentTimeline == null)
+            {
+                LogMessage("Error: Timeline not initialized.");
+                return false;
+            }
+            bool success = CurrentTimeline.AddCardToTimeline(card, time);
+            if (success)
+            {
+                LogMessage($"{actorName} placed card [{card.CardName}] at time {time}");
+            }
+            else
+            {
+                LogMessage($"{actorName} failed to place card [{card.CardName}] at time {time}");
+            }
+            return success;
+        }
+
+        public bool PlayerAction(Card card, int time) => PlaceCard("Player", card, time);
+        public bool EnemyAction(Card card, int time) => PlaceCard("Enemy", card, time);
+
+        private void ResetTimeline()
+        {
+            CurrentTimeline = new Timeline(TimelineLength);
+            LogMessage($"Timeline reset (Length: {TimelineLength})");
+        }
+
+        public void ExecuteTimeline()
+        {
+            if (CurrentTimeline == null)
+            {
+                LogMessage("Error: Timeline not initialized.");
+                return;
+            }
+            LogMessage("\n>> Executing Timeline <<");
+            while (CurrentTimeline.CurrentTime < CurrentTimeline.TimelineLength)
+            {
+                CurrentTimeline.AdvanceTimeline();
+            }
+            LogMessage("\n>> Timeline Execution Finished <<");
+            EndTurn();
+        }
+
+        private void LogMessage(string message)
+        {
+            BattleLog.Add(message);
+            Debug.Log(message);
+        }
+    }
+}

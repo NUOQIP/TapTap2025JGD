@@ -9,7 +9,7 @@ EditorBuildSettings:
     path: Assets/Scenes/startingscene.unity
     guid: 517ab5fe796539c4bac141c13b576064
   - enabled: 1
-    path: Assets/1.unity
+    path: Assets/Scenes/BaseBattleUI.unity
     guid: 84cb667e866fda248b149920fa5bff50
   - enabled: 1
     path: Assets/Scenes/Main.unity
