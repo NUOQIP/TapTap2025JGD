@@ -9,7 +9,7 @@ namespace CardCore.CardSystem
     {
         public int CardId { get; private set; }
         public string CardName { get; private set; }
-        public int CurrentValue { get; private set; }
+        public int CurrentValue { get; set; }
 
         private class BackpackContent
         {

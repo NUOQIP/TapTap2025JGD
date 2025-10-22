@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace CardCore.CardSystem
 {
     public interface ISpellStrategy
@@ -5,28 +7,171 @@ namespace CardCore.CardSystem
         void Execute(Spell spell, BattleSystem.Unit target, Card card);
     }
 
+    /// <summary>
+    /// 伤害型法术策略
+    /// </summary>
     public class DamageSpellStrategy : ISpellStrategy
     {
         public void Execute(Spell spell, BattleSystem.Unit target, Card card)
         {
             if (target == null) return;
             float damage = card.CurrentValue * (spell.CustomData?.crit ?? 1.0f);
-            target.TakeDamage((int)damage);
-            UnityEngine.Debug.Log($"Dealt {(int)damage} damage to {target.Name}");
+            int actualDamage = target.TakeDamage((int)damage);
+            Debug.Log($"[Damage] Dealt {actualDamage} damage to {target.Name} (HP: {target.Hp}/{target.MaxHp})");
         }
     }
 
+    /// <summary>
+    /// 抽牌型法术策略
+    /// </summary>
     public class DrawSpellStrategy : ISpellStrategy
     {
         public void Execute(Spell spell, BattleSystem.Unit target, Card card)
         {
-            // This requires a reference to the CardSystem, which is not directly available here.
-            // This logic needs to be handled at a higher level, e.g., in the BattleSystem or a controller.
             int drawAmount = spell.Value + (spell.CustomData?.extra_draw ?? 0);
-            UnityEngine.Debug.Log($"Should draw {drawAmount} cards.");
-            // Example: FindObjectOfType<GameController>().PlayerCardSystem.Draw(drawAmount);
+            
+            // 通过 GameManager 访问 CardSystem
+            var gameManager = GameManager.Instance;
+            if (gameManager != null && gameManager.PlayerCardSystem != null)
+            {
+                var drawnCards = gameManager.PlayerCardSystem.Draw(drawAmount);
+                Debug.Log($"[Draw] Drew {drawnCards.Count} cards");
+            }
+            else
+            {
+                Debug.LogWarning($"[Draw] Cannot execute: GameManager not found. Should draw {drawAmount} cards.");
+            }
         }
     }
-    
-    // Other strategies like Discard, Buff, etc. would be implemented here.
+
+    /// <summary>
+    /// 弃牌型法术策略
+    /// </summary>
+    public class DiscardSpellStrategy : ISpellStrategy
+    {
+        public void Execute(Spell spell, BattleSystem.Unit target, Card card)
+        {
+            int discardAmount = spell.Value;
+            
+            var gameManager = GameManager.Instance;
+            if (gameManager != null && gameManager.PlayerCardSystem != null)
+            {
+                var cardSystem = gameManager.PlayerCardSystem;
+                int actualDiscard = Mathf.Min(discardAmount, cardSystem.Hand.Count);
+                
+                for (int i = 0; i < actualDiscard; i++)
+                {
+                    if (cardSystem.Hand.Count > 0)
+                    {
+                        cardSystem.Discard(0); // 弃掉第一张
+                    }
+                }
+                
+                Debug.Log($"[Discard] Discarded {actualDiscard} cards");
+            }
+            else
+            {
+                Debug.LogWarning($"[Discard] Cannot execute: GameManager not found. Should discard {discardAmount} cards.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Buff/效果型法术策略
+    /// </summary>
+    public class BuffSpellStrategy : ISpellStrategy
+    {
+        public void Execute(Spell spell, BattleSystem.Unit target, Card card)
+        {
+            if (target == null) return;
+
+            string buffType = spell.Description.Contains("护盾") ? "Shield" : "Buff";
+            int buffValue = card.CurrentValue;
+            int duration = spell.Value > 0 ? spell.Value : 3; // 默认持续3回合
+
+            if (buffType == "Shield")
+            {
+                target.AddShield(buffValue);
+                Debug.Log($"[Buff] Added {buffValue} shield to {target.Name} (Shield: {target.Shield})");
+            }
+            else
+            {
+                var buff = new BattleSystem.Buff(spell.Name, buffType, buffValue, duration);
+                target.AddBuff(buff);
+                Debug.Log($"[Buff] Added buff '{spell.Name}' to {target.Name} (Duration: {duration})");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 多重型法术策略（执行多个效果）
+    /// </summary>
+    public class MutiSpellStrategy : ISpellStrategy
+    {
+        public void Execute(Spell spell, BattleSystem.Unit target, Card card)
+        {
+            Debug.Log($"[Multi] Executing multi-effect spell: {spell.Name}");
+            
+            // 多重法术可以组合其他效果
+            // 例如：同时造成伤害和抽牌
+            if (target != null)
+            {
+                int damage = card.CurrentValue / 2;
+                target.TakeDamage(damage);
+                Debug.Log($"[Multi] Dealt {damage} damage");
+            }
+
+            var gameManager = GameManager.Instance;
+            if (gameManager != null && gameManager.PlayerCardSystem != null)
+            {
+                gameManager.PlayerCardSystem.Draw(1);
+                Debug.Log($"[Multi] Drew 1 card");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 被动型法术策略（修改卡牌属性）
+    /// </summary>
+    public class PassiveSpellStrategy : ISpellStrategy
+    {
+        public void Execute(Spell spell, BattleSystem.Unit target, Card card)
+        {
+            // 被动法术通常修改卡牌的当前数值
+            int modifier = spell.Value;
+            card.CurrentValue += modifier;
+            Debug.Log($"[Passive] Modified card value by {modifier}. New value: {card.CurrentValue}");
+        }
+    }
+
+    /// <summary>
+    /// 特殊型法术策略（自定义效果）
+    /// </summary>
+    public class SpecialSpellStrategy : ISpellStrategy
+    {
+        public void Execute(Spell spell, BattleSystem.Unit target, Card card)
+        {
+            Debug.Log($"[Special] Executing special spell: {spell.Name}");
+            
+            // 特殊效果可以根据法术名称或描述来实现不同逻辑
+            if (spell.Description.Contains("治疗"))
+            {
+                if (target != null)
+                {
+                    int healAmount = card.CurrentValue;
+                    int actualHeal = target.Heal(healAmount);
+                    Debug.Log($"[Special] Healed {actualHeal} HP to {target.Name}");
+                }
+            }
+            else if (spell.Description.Contains("双倍"))
+            {
+                card.CurrentValue *= 2;
+                Debug.Log($"[Special] Doubled card value to {card.CurrentValue}");
+            }
+            else
+            {
+                Debug.Log($"[Special] No specific effect implemented for: {spell.Description}");
+            }
+        }
+    }
 }

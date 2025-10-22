@@ -1,0 +1,259 @@
+using UnityEngine;
+using CardCore.BattleSystem;
+using CardCore.CardSystem;
+using CardCore.Integration;
+
+namespace CardCore
+{
+    /// <summary>
+    /// 游戏主控制器 - MonoBehaviour
+    /// 负责初始化和管理整个游戏系统
+    /// </summary>
+    public class GameManager : MonoBehaviour
+    {
+        [Header("战斗设置")]
+        [SerializeField] private string playerName = "玩家";
+        [SerializeField] private int playerMaxHp = 100;
+        [SerializeField] private string enemyName = "敌人";
+        [SerializeField] private int enemyMaxHp = 80;
+        [SerializeField] private int timelineLength = 10;
+        [SerializeField] private int maxTurns = 99;
+
+        [Header("调试设置")]
+        [SerializeField] private bool autoStartBattle = false;
+        [SerializeField] private bool enableDebugLog = true;
+
+        private BattleSystem.BattleSystem battleSystem;
+        private CardSystem.CardSystem playerCardSystem;
+        private CardSystem.CardSystem enemyCardSystem;
+
+        public BattleSystem.BattleSystem BattleSystem => battleSystem;
+        public CardSystem.CardSystem PlayerCardSystem => playerCardSystem;
+        public CardSystem.CardSystem EnemyCardSystem => enemyCardSystem;
+
+        private static GameManager instance;
+        public static GameManager Instance => instance;
+
+        private void Awake()
+        {
+            // 单例模式
+            if (instance != null && instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            instance = this;
+            DontDestroyOnLoad(gameObject);
+
+            Log("GameManager initialized");
+        }
+
+        private void Start()
+        {
+            if (autoStartBattle)
+            {
+                StartNewBattle();
+            }
+        }
+
+        /// <summary>
+        /// 开始新战斗
+        /// </summary>
+        public void StartNewBattle()
+        {
+            Log("=== Starting New Battle ===");
+
+            // 创建战斗单位
+            var player = new Unit(playerName, playerMaxHp);
+            var enemy = new Unit(enemyName, enemyMaxHp);
+
+            // 初始化战斗系统
+            battleSystem = new BattleSystem.BattleSystem(player, enemy, timelineLength, maxTurns);
+            battleSystem.OnBattleEnd += OnBattleEnd;
+
+            // 初始化卡牌系统
+            playerCardSystem = new CardSystem.CardSystem();
+            enemyCardSystem = new CardSystem.CardSystem();
+
+            // 生成初始卡组
+            GenerateStartingDeck(playerCardSystem, 10);
+            GenerateStartingDeck(enemyCardSystem, 10);
+
+            // 抽取起始手牌
+            playerCardSystem.Draw(5);
+            enemyCardSystem.Draw(5);
+
+            // 开始战斗
+            battleSystem.StartBattle();
+
+            Log($"Battle started: {playerName} (HP: {playerMaxHp}) vs {enemyName} (HP: {enemyMaxHp})");
+        }
+
+        /// <summary>
+        /// 生成起始卡组
+        /// </summary>
+        private void GenerateStartingDeck(CardSystem.CardSystem cardSystem, int count)
+        {
+            var generator = new CardGenerator();
+            for (int i = 0; i < count; i++)
+            {
+                var card = generator.GenerateCard(i + 1000, "Card_");
+                cardSystem.Deck.Add(card);
+            }
+            cardSystem.Shuffle();
+            Log($"Generated {count} cards for deck");
+        }
+
+        /// <summary>
+        /// 玩家出牌
+        /// </summary>
+        public bool PlayerPlayCard(int handIndex, int timeSlot)
+        {
+            if (battleSystem == null || playerCardSystem == null)
+            {
+                LogWarning("Battle not initialized");
+                return false;
+            }
+
+            if (handIndex < 0 || handIndex >= playerCardSystem.Hand.Count)
+            {
+                LogWarning($"Invalid hand index: {handIndex}");
+                return false;
+            }
+
+            var card = playerCardSystem.Hand[handIndex];
+            bool success = battleSystem.PlayerAction(card, timeSlot);
+
+            if (success)
+            {
+                // 从手牌移除（放置到时间轴后）
+                playerCardSystem.Hand.RemoveAt(handIndex);
+                Log($"Player played card: {card.CardName} at time slot {timeSlot}");
+            }
+
+            return success;
+        }
+
+        /// <summary>
+        /// 敌人出牌（简单 AI）
+        /// </summary>
+        public void EnemyPlayCard()
+        {
+            if (battleSystem == null || enemyCardSystem == null || enemyCardSystem.Hand.Count == 0)
+            {
+                return;
+            }
+
+            // 简单 AI：随机选择一张牌和一个时间点
+            int randomHandIndex = Random.Range(0, enemyCardSystem.Hand.Count);
+            int randomTimeSlot = Random.Range(0, timelineLength - 3); // 预留执行时间
+
+            var card = enemyCardSystem.Hand[randomHandIndex];
+            bool success = battleSystem.EnemyAction(card, randomTimeSlot);
+
+            if (success)
+            {
+                enemyCardSystem.Hand.RemoveAt(randomHandIndex);
+                Log($"Enemy played card: {card.CardName} at time slot {randomTimeSlot}");
+            }
+        }
+
+        /// <summary>
+        /// 执行时间轴
+        /// </summary>
+        public void ExecuteTimeline()
+        {
+            if (battleSystem == null)
+            {
+                LogWarning("Battle not initialized");
+                return;
+            }
+
+            Log("Executing timeline...");
+            battleSystem.ExecuteTimeline();
+        }
+
+        /// <summary>
+        /// 战斗结束回调
+        /// </summary>
+        private void OnBattleEnd(BattleState state)
+        {
+            string result = state switch
+            {
+                BattleState.PlayerWin => "玩家胜利！",
+                BattleState.PlayerLose => "玩家失败！",
+                BattleState.Draw => "平局！",
+                _ => "战斗结束"
+            };
+
+            Log($"=== Battle Ended: {result} ===");
+        }
+
+        /// <summary>
+        /// 获取战斗日志
+        /// </summary>
+        public string GetBattleLog()
+        {
+            if (battleSystem == null) return "";
+            return string.Join("\n", battleSystem.BattleLog);
+        }
+
+        private void Log(string message)
+        {
+            if (enableDebugLog)
+            {
+                Debug.Log($"[GameManager] {message}");
+            }
+        }
+
+        private void LogWarning(string message)
+        {
+            Debug.LogWarning($"[GameManager] {message}");
+        }
+
+        private void OnDestroy()
+        {
+            if (battleSystem != null)
+            {
+                battleSystem.OnBattleEnd -= OnBattleEnd;
+            }
+        }
+
+        #region Debug Commands (可在 Inspector 中调用)
+        
+        [ContextMenu("Test: Start Battle")]
+        private void TestStartBattle()
+        {
+            StartNewBattle();
+        }
+
+        [ContextMenu("Test: Player Play Random Card")]
+        private void TestPlayerPlayRandomCard()
+        {
+            if (playerCardSystem != null && playerCardSystem.Hand.Count > 0)
+            {
+                PlayerPlayCard(0, Random.Range(0, timelineLength - 3));
+            }
+        }
+
+        [ContextMenu("Test: Enemy Play Random Card")]
+        private void TestEnemyPlayRandomCard()
+        {
+            EnemyPlayCard();
+        }
+
+        [ContextMenu("Test: Execute Timeline")]
+        private void TestExecuteTimeline()
+        {
+            ExecuteTimeline();
+        }
+
+        [ContextMenu("Test: Print Battle Log")]
+        private void TestPrintBattleLog()
+        {
+            Debug.Log("=== Battle Log ===\n" + GetBattleLog());
+        }
+
+        #endregion
+    }
+}
