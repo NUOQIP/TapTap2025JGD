@@ -11,6 +11,9 @@ namespace CardCore.BattleSystem
         public int Hp { get; private set; }
         public int Shield { get; private set; }
         private List<Buff> buffs = new List<Buff>();
+        
+        // 公共属性用于访问buffs列表
+        public IReadOnlyList<Buff> Buffs => buffs;
 
         public Unit(string name, int maxHp, int? hp = null, int shield = 0)
         {

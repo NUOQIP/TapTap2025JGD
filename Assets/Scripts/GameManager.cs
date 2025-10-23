@@ -2,6 +2,7 @@ using UnityEngine;
 using CardCore.BattleSystem;
 using CardCore.CardSystem;
 using CardCore.Integration;
+using CardCore.UI;
 
 namespace CardCore
 {
@@ -18,6 +19,12 @@ namespace CardCore
         [SerializeField] private int enemyMaxHp = 80;
         [SerializeField] private int timelineLength = 10;
         [SerializeField] private int maxTurns = 99;
+
+        [Header("UI引用")]
+        [SerializeField] private BattleUIManager battleUI;
+        [SerializeField] private UnitView playerUnitView;
+        [SerializeField] private UnitView enemyUnitView;
+        [SerializeField] private TimelineView timelineView;
 
         [Header("调试设置")]
         [SerializeField] private bool autoStartBattle = false;
@@ -87,6 +94,34 @@ namespace CardCore
             battleSystem.StartBattle();
 
             Log($"Battle started: {playerName} (HP: {playerMaxHp}) vs {enemyName} (HP: {enemyMaxHp})");
+            
+            // 初始化UI
+            InitializeUI();
+        }
+
+        private void InitializeUI()
+        {
+            if (battleUI != null)
+            {
+                battleUI.Initialize(battleSystem, playerCardSystem);
+                battleUI.UpdateUI();
+                battleUI.UpdateHandCards(playerCardSystem.Hand);
+            }
+            
+            if (playerUnitView != null)
+            {
+                playerUnitView.SetUnit(battleSystem.Player, true);
+            }
+            
+            if (enemyUnitView != null)
+            {
+                enemyUnitView.SetUnit(battleSystem.Enemy, false);
+            }
+            
+            if (timelineView != null)
+            {
+                timelineView.SetTimeline(battleSystem.GetTimeline());
+            }
         }
 
         /// <summary>
@@ -129,9 +164,65 @@ namespace CardCore
                 // 从手牌移除（放置到时间轴后）
                 playerCardSystem.Hand.RemoveAt(handIndex);
                 Log($"Player played card: {card.CardName} at time slot {timeSlot}");
+                
+                // 更新UI
+                if (battleUI != null)
+                {
+                    battleUI.UpdateHandCards(playerCardSystem.Hand);
+                    battleUI.Log($"出牌: {card.CardName} -> 时间槽 {timeSlot}");
+                }
+                
+                if (timelineView != null)
+                {
+                    timelineView.HighlightSlot(timeSlot, true);
+                }
             }
 
             return success;
+        }
+
+        /// <summary>
+        /// 玩家从UI出牌到时间轴
+        /// </summary>
+        public bool OnPlayerPlayCardToTimeline(Card card, int timeSlot)
+        {
+            int handIndex = playerCardSystem.Hand.IndexOf(card);
+            if (handIndex >= 0)
+            {
+                return PlayerPlayCard(handIndex, timeSlot);
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 玩家结束回合
+        /// </summary>
+        public void OnPlayerEndTurn()
+        {
+            if (battleSystem == null || battleSystem.IsGameOver) return;
+            
+            Log("Player ended turn");
+            if (battleUI != null)
+            {
+                battleUI.Log("玩家结束回合");
+            }
+            
+            // 敌人回合
+            EnemyPlayCard();
+            
+            // 执行时间轴
+            ExecuteTimeline();
+            
+            // 回合结束，抽牌
+            playerCardSystem.Draw(1);
+            enemyCardSystem.Draw(1);
+            
+            // 更新UI
+            if (battleUI != null)
+            {
+                battleUI.UpdateUI();
+                battleUI.UpdateHandCards(playerCardSystem.Hand);
+            }
         }
 
         /// <summary>
@@ -155,6 +246,17 @@ namespace CardCore
             {
                 enemyCardSystem.Hand.RemoveAt(randomHandIndex);
                 Log($"Enemy played card: {card.CardName} at time slot {randomTimeSlot}");
+                
+                // 更新UI
+                if (battleUI != null)
+                {
+                    battleUI.Log($"敌人出牌: {card.CardName} -> 时间槽 {randomTimeSlot}");
+                }
+                
+                if (timelineView != null)
+                {
+                    timelineView.HighlightSlot(randomTimeSlot, false);
+                }
             }
         }
 
@@ -170,7 +272,18 @@ namespace CardCore
             }
 
             Log("Executing timeline...");
+            if (battleUI != null)
+            {
+                battleUI.Log("执行时间轴...");
+            }
+            
             battleSystem.ExecuteTimeline();
+            
+            // 更新UI
+            if (timelineView != null)
+            {
+                timelineView.UpdateUI();
+            }
         }
 
         /// <summary>
@@ -187,6 +300,20 @@ namespace CardCore
             };
 
             Log($"=== Battle Ended: {result} ===");
+            
+            // 更新UI显示战斗结果
+            if (battleUI != null)
+            {
+                if (state == BattleState.PlayerWin)
+                {
+                    battleUI.ShowVictory();
+                }
+                else if (state == BattleState.PlayerLose)
+                {
+                    battleUI.ShowDefeat();
+                }
+                battleUI.Log($"<size=20><b>{result}</b></size>");
+            }
         }
 
         /// <summary>

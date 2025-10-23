@@ -25,6 +25,8 @@ namespace CardCore.BattleSystem
         public Timeline CurrentTimeline { get; private set; }
         public List<string> BattleLog { get; private set; } = new List<string>();
         public event Action<BattleState> OnBattleEnd;
+        public bool IsGameOver => State != BattleState.InProgress && State != BattleState.NotStarted;
+        public int Round { get; private set; } = 1;
 
         public BattleSystem(Unit player, Unit enemy, int timelineLength = 10, int maxTurns = 99)
         {
@@ -34,6 +36,8 @@ namespace CardCore.BattleSystem
             TimelineLength = timelineLength;
             MaxTurns = maxTurns;
         }
+
+        public Timeline GetTimeline() => CurrentTimeline;
 
         public void StartBattle()
         {
@@ -103,6 +107,7 @@ namespace CardCore.BattleSystem
         private void NextTurn()
         {
             CurrentTurn++;
+            Round++;
             StartTurn();
         }
 
