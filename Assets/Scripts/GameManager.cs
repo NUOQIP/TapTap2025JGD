@@ -3,6 +3,7 @@ using CardCore.BattleSystem;
 using CardCore.CardSystem;
 using CardCore.Integration;
 using CardCore.UI;
+using CardCore.Input;
 
 namespace CardCore
 {
@@ -55,6 +56,18 @@ namespace CardCore
             Log("GameManager initialized");
         }
 
+        private void OnEnable()
+        {
+            // 订阅输入事件
+            InputManager.OnEndTurn += OnPlayerEndTurn;
+        }
+
+        private void OnDisable()
+        {
+            // 取消订阅
+            InputManager.OnEndTurn -= OnPlayerEndTurn;
+        }
+
         private void Start()
         {
             if (autoStartBattle)
@@ -94,6 +107,54 @@ namespace CardCore
             battleSystem.StartBattle();
 
             Log($"Battle started: {playerName} (HP: {playerMaxHp}) vs {enemyName} (HP: {enemyMaxHp})");
+            
+            // 初始化UI
+            InitializeUI();
+        }
+
+        /// <summary>
+        /// 使用关卡配置开始战斗
+        /// </summary>
+        public void StartLevelBattle(Data.LevelConfig level)
+        {
+            if (level == null)
+            {
+                Debug.LogError("[GameManager] Level config is null!");
+                return;
+            }
+
+            Log($"=== Starting Level: {level.levelName} ===");
+
+            // 使用关卡配置创建战斗单位
+            var player = new Unit(playerName, playerMaxHp);
+            var enemy = new Unit(level.enemyName, level.enemyMaxHp);
+
+            // 初始化战斗系统
+            battleSystem = new BattleSystem.BattleSystem(player, enemy, level.timelineLength, level.maxTurns);
+            battleSystem.OnBattleEnd += OnBattleEnd;
+
+            // 初始化卡牌系统
+            playerCardSystem = new CardSystem.CardSystem();
+            enemyCardSystem = new CardSystem.CardSystem();
+
+            // 生成初始卡组
+            GenerateStartingDeck(playerCardSystem, 10);
+            GenerateStartingDeck(enemyCardSystem, level.enemyStartingDeckSize);
+
+            // 抽取起始手牌
+            playerCardSystem.Draw(level.playerStartingHandSize);
+            enemyCardSystem.Draw(level.enemyStartingHandSize);
+
+            // 开始战斗
+            battleSystem.StartBattle();
+
+            Log($"Level: {level.levelName} - {level.levelDescription}");
+            Log($"Enemy: {level.enemyName} (HP: {level.enemyMaxHp})");
+            
+            if (!string.IsNullOrEmpty(level.specialRules))
+            {
+                Log($"Special Rules: {level.specialRules}");
+            }
             
             // 初始化UI
             InitializeUI();
@@ -226,7 +287,7 @@ namespace CardCore
         }
 
         /// <summary>
-        /// 敌人出牌（简单 AI）
+        /// 敌人出牌（简单随机策略）
         /// </summary>
         public void EnemyPlayCard()
         {
@@ -235,27 +296,32 @@ namespace CardCore
                 return;
             }
 
-            // 简单 AI：随机选择一张牌和一个时间点
-            int randomHandIndex = Random.Range(0, enemyCardSystem.Hand.Count);
-            int randomTimeSlot = Random.Range(0, timelineLength - 3); // 预留执行时间
+            // 简单随机选择
+            int handIndex = Random.Range(0, enemyCardSystem.Hand.Count);
+            int timeSlot = Random.Range(0, timelineLength - 3);
 
-            var card = enemyCardSystem.Hand[randomHandIndex];
-            bool success = battleSystem.EnemyAction(card, randomTimeSlot);
+            if (handIndex < 0 || handIndex >= enemyCardSystem.Hand.Count)
+            {
+                return;
+            }
+
+            var card = enemyCardSystem.Hand[handIndex];
+            bool success = battleSystem.EnemyAction(card, timeSlot);
 
             if (success)
             {
-                enemyCardSystem.Hand.RemoveAt(randomHandIndex);
-                Log($"Enemy played card: {card.CardName} at time slot {randomTimeSlot}");
+                enemyCardSystem.Hand.RemoveAt(handIndex);
+                Log($"Enemy played card: {card.CardName} at time slot {timeSlot}");
                 
                 // 更新UI
                 if (battleUI != null)
                 {
-                    battleUI.Log($"敌人出牌: {card.CardName} -> 时间槽 {randomTimeSlot}");
+                    battleUI.Log($"敌人出牌: {card.CardName} -> 时间槽 {timeSlot}");
                 }
                 
                 if (timelineView != null)
                 {
-                    timelineView.HighlightSlot(randomTimeSlot, false);
+                    timelineView.HighlightSlot(timeSlot, false);
                 }
             }
         }
