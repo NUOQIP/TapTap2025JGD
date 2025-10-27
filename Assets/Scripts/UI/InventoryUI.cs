@@ -36,30 +36,77 @@ namespace CardCore.UI
         private List<GameObject> spellItems = new List<GameObject>();
         private List<Spell> availableSpells = new List<Spell>();
 
-        private void Awake()
+        // 初始化与全局订阅控制
+        private bool _initialized;
+        private static bool _globalSubscribed;
+
+        private void EnsureInitialized()
         {
+            if (_initialized) return;
+
             if (closeButton != null)
             {
+                // 避免重复添加监听
+                closeButton.onClick.RemoveListener(CloseInventory);
                 closeButton.onClick.AddListener(CloseInventory);
             }
 
-            // 默认关闭背包
-            if (inventoryPanel != null)
+            // 如果未指定面板，默认使用自身
+            if (inventoryPanel == null)
             {
-                inventoryPanel.SetActive(false);
+                inventoryPanel = this.gameObject;
             }
+
+            _initialized = true;
+        }
+
+        private void Awake()
+        {
+            EnsureInitialized();
         }
 
         private void OnEnable()
         {
-            // 订阅输入事件
-            InputManager.OnInventoryToggle += ToggleInventory;
+            // 使用全局订阅路由，不在实例生命周期里订阅
+            TryRegisterGlobalRouter();
         }
 
         private void OnDisable()
         {
-            // 取消订阅
-            InputManager.OnInventoryToggle -= ToggleInventory;
+            // 不做退订，交由全局路由统一处理
+            Debug.Log("[InventoryUI] OnDisable");
+        }
+
+        private void OnDestroy()
+        {
+            // 无需处理，全局路由为静态订阅，缺失目标时会安全跳过
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void AutoRegisterGlobalRouter()
+        {
+            // 进入场景后尝试注册一次
+            TryRegisterGlobalRouter();
+        }
+
+        private static void TryRegisterGlobalRouter()
+        {
+            if (_globalSubscribed) return;
+            InputManager.OnInventoryToggle += StaticToggleHandler;
+            _globalSubscribed = true;
+            Debug.Log("[InventoryUI] 全局输入路由已注册");
+        }
+
+        private static void StaticToggleHandler()
+        {
+            // 包含未激活对象的查找，确保能找到处于失活状态的 InventoryUI
+            var ui = Object.FindObjectOfType<InventoryUI>(true);
+            if (ui == null)
+            {
+                Debug.LogWarning("[InventoryUI] 未找到任何 InventoryUI 实例");
+                return;
+            }
+            ui.HandleGlobalToggle();
         }
 
         /// <summary>
@@ -67,6 +114,7 @@ namespace CardCore.UI
         /// </summary>
         public void ToggleInventory()
         {
+            Debug.Log("激活判断事件");
             if (isOpen)
             {
                 CloseInventory();
@@ -77,11 +125,48 @@ namespace CardCore.UI
             }
         }
 
+        private void HandleGlobalToggle()
+        {
+            // 确保即使组件起始于失活状态也正确初始化
+            EnsureInitialized();
+
+            // 同步当前状态（避免 isOpen 与实际显示不同步）
+            SyncOpenState();
+
+            if (isOpen)
+            {
+                CloseInventory();
+            }
+            else
+            {
+                // 若面板当前为失活则先激活
+                if (inventoryPanel != null && !inventoryPanel.activeSelf)
+                {
+                    inventoryPanel.SetActive(true);
+                }
+                OpenInventory();
+            }
+        }
+
+        private void SyncOpenState()
+        {
+            if (inventoryPanel != null)
+            {
+                isOpen = inventoryPanel.activeSelf;
+            }
+            else
+            {
+                isOpen = gameObject.activeSelf;
+            }
+        }
+
         /// <summary>
         /// 打开背包
         /// </summary>
         public void OpenInventory()
         {
+            Debug.Log("激活打开背包事件");
+            EnsureInitialized();
             if (inventoryPanel == null) return;
 
             isOpen = true;

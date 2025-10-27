@@ -44,6 +44,7 @@ namespace CardCore.Input
             // 检测背包快捷键
             if (UnityEngine.Input.GetKeyDown(inventoryKey))
             {
+                Debug.Log("检测按键触发");
                 OnInventoryToggle?.Invoke();
             }
 
