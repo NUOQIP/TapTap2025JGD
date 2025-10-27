@@ -1164,7 +1164,7 @@ GameObject:
   - component: {fileID: 214011635}
   - component: {fileID: 214011637}
   - component: {fileID: 214011636}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Content
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1842,7 +1842,7 @@ GameObject:
   - component: {fileID: 426599491}
   - component: {fileID: 426599493}
   - component: {fileID: 426599492}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: TitleText
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1976,7 +1976,7 @@ GameObject:
   - component: {fileID: 434335941}
   - component: {fileID: 434335943}
   - component: {fileID: 434335942}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: SpellListPanel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2408,7 +2408,7 @@ GameObject:
   - component: {fileID: 680965575}
   - component: {fileID: 680965577}
   - component: {fileID: 680965576}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Title
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2810,7 +2810,7 @@ GameObject:
   - component: {fileID: 751738541}
   - component: {fileID: 751738543}
   - component: {fileID: 751738542}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Title
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3046,7 +3046,7 @@ GameObject:
   - component: {fileID: 761493730}
   - component: {fileID: 761493732}
   - component: {fileID: 761493731}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Content
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3121,7 +3121,7 @@ GameObject:
   - component: {fileID: 774483618}
   - component: {fileID: 774483620}
   - component: {fileID: 774483619}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: CardEditorPanel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3199,7 +3199,7 @@ GameObject:
   m_Component:
   - component: {fileID: 795981674}
   - component: {fileID: 795981675}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: SpellSlotsPanel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3496,7 +3496,7 @@ GameObject:
   - component: {fileID: 829109699}
   - component: {fileID: 829109701}
   - component: {fileID: 829109700}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: CardName
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3987,7 +3987,7 @@ GameObject:
   - component: {fileID: 1016051267}
   - component: {fileID: 1016051269}
   - component: {fileID: 1016051268}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Title
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4570,7 +4570,7 @@ GameObject:
   - component: {fileID: 1147069012}
   - component: {fileID: 1147069011}
   - component: {fileID: 1147069010}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: InventoryPanel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4807,7 +4807,7 @@ GameObject:
   - component: {fileID: 1327113178}
   - component: {fileID: 1327113177}
   - component: {fileID: 1327113176}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: ScrollView
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5198,7 +5198,7 @@ GameObject:
   - component: {fileID: 1477571752}
   - component: {fileID: 1477571751}
   - component: {fileID: 1477571750}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: CloseButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5528,7 +5528,7 @@ GameObject:
   - component: {fileID: 1594292447}
   - component: {fileID: 1594292449}
   - component: {fileID: 1594292448}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: Text
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5662,7 +5662,7 @@ GameObject:
   - component: {fileID: 1597000661}
   - component: {fileID: 1597000663}
   - component: {fileID: 1597000662}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: CardListPanel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5949,7 +5949,7 @@ GameObject:
   - component: {fileID: 1693220753}
   - component: {fileID: 1693220752}
   - component: {fileID: 1693220751}
-  m_Layer: 0
+  m_Layer: 5
   m_Name: ScrollView
   m_TagString: Untagged
   m_Icon: {fileID: 0}

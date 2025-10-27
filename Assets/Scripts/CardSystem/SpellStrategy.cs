@@ -1,4 +1,5 @@
 using UnityEngine;
+using CardCore.BattleSystem;
 
 namespace CardCore.CardSystem
 {
@@ -85,18 +86,17 @@ namespace CardCore.CardSystem
         {
             if (target == null) return;
 
-            string buffType = spell.Description.Contains("护盾") ? "Shield" : "Buff";
             int buffValue = card.CurrentValue;
             int duration = spell.Value > 0 ? spell.Value : 3; // 默认持续3回合
 
-            if (buffType == "Shield")
+            if (spell.Description.Contains("护盾"))
             {
                 target.AddShield(buffValue);
                 Debug.Log($"[Buff] Added {buffValue} shield to {target.Name} (Shield: {target.Shield})");
             }
             else
             {
-                var buff = new BattleSystem.Buff(spell.Name, buffType, buffValue, duration);
+                var buff = new BattleSystem.Buff(spell.Name, BuffType.Generic, buffValue, duration);
                 target.AddBuff(buff);
                 Debug.Log($"[Buff] Added buff '{spell.Name}' to {target.Name} (Duration: {duration})");
             }

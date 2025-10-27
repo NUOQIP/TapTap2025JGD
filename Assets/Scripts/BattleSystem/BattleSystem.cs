@@ -83,7 +83,8 @@ namespace CardCore.BattleSystem
             ResetTimeline();
             
             // Trigger turn start events if any
-            
+            Player.ApplyBuffs(BuffTrigger.TurnStart);
+            Enemy.ApplyBuffs(BuffTrigger.TurnStart);
             Player.UpdateBuffs();
             Enemy.UpdateBuffs();
             
@@ -96,6 +97,8 @@ namespace CardCore.BattleSystem
             LogMessage($"--- Turn {CurrentTurn} End ---");
             
             // Trigger turn end events if any
+            Player.ApplyBuffs(BuffTrigger.TurnEnd);
+            Enemy.ApplyBuffs(BuffTrigger.TurnEnd);
 
             CheckBattleEnd();
             if (State == BattleState.InProgress)

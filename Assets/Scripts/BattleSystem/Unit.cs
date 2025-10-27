@@ -27,6 +27,10 @@ namespace CardCore.BattleSystem
         {
             if (amount <= 0) return 0;
 
+            // 防御类 Buff 减伤
+            int defense = Mathf.RoundToInt(buffs.Where(b => b.Type == BuffType.Defense).Sum(b => b.Value));
+            amount = Mathf.Max(0, amount - defense);
+
             int actualDamage;
             if (Shield > 0)
             {
@@ -69,10 +73,49 @@ namespace CardCore.BattleSystem
             return buffs.Any(b => b.BuffType == buffType);
         }
 
+        public bool HasBuff(BuffType type)
+        {
+            return buffs.Any(b => b.Type == type);
+        }
+
         public void UpdateBuffs()
         {
             buffs.ForEach(b => b.Update());
             buffs.RemoveAll(b => b.IsExpired());
+        }
+
+        public void ApplyBuffs(BuffTrigger trigger)
+        {
+            switch (trigger)
+            {
+                case BuffTrigger.TurnStart:
+                    {
+                        // 生命回复
+                        int regen = Mathf.RoundToInt(buffs.Where(b => b.Type == BuffType.Regen).Sum(b => b.Value));
+                        if (regen > 0)
+                        {
+                            int healed = Heal(regen);
+                            if (healed > 0) Debug.Log($"[Buff] {Name} regen +{healed}");
+                        }
+                        // 护盾回复
+                        int sregen = Mathf.RoundToInt(buffs.Where(b => b.Type == BuffType.ShieldRegen).Sum(b => b.Value));
+                        if (sregen > 0)
+                        {
+                            AddShield(sregen);
+                            Debug.Log($"[Buff] {Name} shield +{sregen} (Shield: {Shield})");
+                        }
+                        break;
+                    }
+                case BuffTrigger.TurnEnd:
+                    {
+                        // 可在此处实现随回合结束的衰减或结算
+                        break;
+                    }
+                case BuffTrigger.OnHit:
+                case BuffTrigger.OnDealDamage:
+                default:
+                    break;
+            }
         }
 
         public bool IsAlive()
@@ -91,6 +134,11 @@ namespace CardCore.BattleSystem
         public List<Buff> GetBuffsByType(string buffType)
         {
             return buffs.Where(b => b.BuffType == buffType).ToList();
+        }
+
+        public List<Buff> GetBuffsByType(BuffType type)
+        {
+            return buffs.Where(b => b.Type == type).ToList();
         }
 
         public void ClearBuffs()
