@@ -45,6 +45,14 @@ namespace CardCore.BattleSystem
                 timeDuring = 1;
             }
             
+            // 检查【乱码】BUFF：随机化运算时间
+            if (card.Owner != null && card.Owner.HasBuffById(40008))
+            {
+                int originalTime = time;
+                time = UnityEngine.Random.Range(0, TimelineLength - timeDuring);
+                Debug.Log($"[Timeline] 【乱码】BUFF生效：卡牌 {card.CardName} 运算时间从 {originalTime} 随机化为 {time}");
+            }
+            
             Debug.Log($"[Timeline]  尝试添加卡牌: {card.CardName} (ID: {card.CardId})");
             Debug.Log($"[Timeline]   - 起始时间: {time}");
             Debug.Log($"[Timeline]   - 持续时间: {timeDuring}");

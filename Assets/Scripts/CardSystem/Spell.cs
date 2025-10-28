@@ -1,8 +1,9 @@
 using System.Collections.Generic;
-using UnityEngine;
 using System.Linq;
+using CardCore.CardSystem;
+using UnityEngine;
 
-namespace CardCore.CardSystem
+namespace CardSystem
 {
     public enum SpellType { Number = -1, Damage = 0, Draw = 1, Discard = 2, Buff = 3, Muti = 4, Passive = 5, Special = 6 }
     public enum SpellShape { SmallRect = 0, MediumRect = 1, LargeRect = 2, Line2 = 3, Line3 = 4, Line4 = 5, Corner3 = 6, LShape = 7, LShapeMirror = 8, ZShape = 9, ZShapeMirror = 10, TShape = 11 }
@@ -20,7 +21,7 @@ namespace CardCore.CardSystem
         public bool spell_trigger;
         public CustomSpellData spell_custom;
     }
-    
+
     [System.Serializable]
     public class CustomSpellData
     {
@@ -58,6 +59,9 @@ namespace CardCore.CardSystem
             { SpellType.Special, new SpecialSpellStrategy() }
         };
 
+        // 扩展策略实例（用于新词条系统）
+        private static readonly ExtendedSpellStrategy extendedStrategy = new ExtendedSpellStrategy();
+
         public Spell(int id, string name = "Default", SpellType type = SpellType.Damage, SpellShape shape = SpellShape.SmallRect, int value = 0, int rare = 0, string desc = "", bool trigger = false, CustomSpellData custom = null)
         {
             Id = id;
@@ -86,7 +90,7 @@ namespace CardCore.CardSystem
                     Debug.LogError("Failed to load Data/spells from Resources");
                     return;
                 }
-                
+
                 // JSON 是一个数组，需要包装成对象
                 string wrappedJson = "{\"spells\":" + jsonAsset.text + "}";
                 var wrapper = JsonUtility.FromJson<SpellDataWrapper>(wrappedJson);
@@ -130,8 +134,16 @@ namespace CardCore.CardSystem
             };
         }
 
-        public void Execute(BattleSystem.Unit target, Card card, BattleSystem.Unit attacker = null)
+        public void Execute(CardCore.BattleSystem.Unit target, Card card, CardCore.BattleSystem.Unit attacker = null)
         {
+            // 优先使用扩展策略处理特定ID的词条（10000-19999范围）
+            if (Id >= 10000 && Id < 20000)
+            {
+                extendedStrategy.Execute(this, target, card, attacker);
+                return;
+            }
+            
+            // 使用传统策略映射
             if (strategyMap.TryGetValue(Type, out var strategy))
             {
                 strategy.Execute(this, target, card, attacker);

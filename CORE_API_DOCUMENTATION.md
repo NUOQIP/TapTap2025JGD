@@ -509,6 +509,159 @@ cardSystem.Discard(handIndex: 2);
 ---
 
 ## 版本信息
-- **文档版本**: 1.0
+- **文档版本**: 1.1
 - **创建日期**: 2025年10月28日
-- **适用代码版本**: Card Battle System v1.0
+- **最后更新**: 2025年10月28日
+- **适用代码版本**: Card Battle System v1.1
+
+---
+
+## 附录：时间轴UI同步机制
+
+### 卡牌挂载流程（UI → 核心 → UI）
+
+1. **用户拖拽卡牌到时间轴**
+   - `CardView.OnEndDrag()` 检测到卡牌放置在时间轴上
+
+2. **UI层预检查**（防御性编程）
+   - 检查目标槽位及其后续槽位（根据`GetExecSpellCount()`）是否被占用
+   - 如果有任何槽位被占用 → 播放失败动画，返回原位置
+
+3. **核心API同步**
+   - 调用 `Timeline.AddCardToTimeline(card, timeSlot)`
+   - 核心代码进行完整的碰撞检测和合法性验证
+   - 如果失败 → 播放失败动画，返回原位置
+
+4. **UI层更新**（仅在核心API返回true后）
+   - 调用 `TimelineView.AttachCardToSlot(startTimeSlot, cardView)`
+   - 标记所有占用的槽位（`TimeSlotUI.IsOccupied = true`）
+   - 为每个被占用的槽位播放高亮动画（波浪效果）
+   - 将卡牌UI显示在起始槽位
+   - 播放卡牌缩小动画（缩放到0.5倍）
+
+5. **视觉反馈**
+   - 被占用的槽位改变颜色（玩家=蓝色，敌人=红色）
+   - 槽位播放高亮/脉冲动画
+   - 卡牌播放冲击效果
+   - 其他卡牌无法再挂载到已占用的槽位
+
+### 卡牌移除流程（核心 → UI）
+
+1. **用户拖拽卡牌离开时间轴**
+   - `CardView.OnEndDrag()` 检测到卡牌离开时间轴区域
+
+2. **核心API同步**
+   - 调用 `Timeline.RemoveFromTimeline(card)`
+   - 核心代码清除该卡牌在时间轴上的所有占用
+
+3. **UI层更新**
+   - 调用 `TimelineView.RemoveCardFromSlot(startTimeSlot)`
+   - 清除所有被占用的槽位标记（`TimeSlotUI.IsOccupied = false`）
+   - 为每个槽位播放释放动画
+   - 恢复槽位为空闲状态（灰色）
+   - 播放卡牌放大和上浮动画
+
+4. **卡牌返回手牌**
+   - 添加回 `CardSystem.Hand`
+   - UI更新手牌显示
+
+### 槽位占用检测机制
+
+**双重检测保护**：
+1. **UI层检测** - 快速预检查，提供即时反馈
+   - `TimeSlotUI.IsOccupied` 布尔标记
+   - 在 `AttachCard()` 中检查
+   - 在拖拽时预检查目标范围
+
+2. **核心层检测** - 权威验证
+   - `Timeline.AddCardToTimeline()` 完整逻辑
+   - 检查时间槽是否为空
+   - 检查是否超出时间轴范围
+   - 检查所有占用的槽位
+
+**为什么需要双重检测？**
+- UI层检测：快速反馈，避免不必要的核心API调用
+- 核心层检测：权威验证，确保数据一致性
+- 防御性编程：即使UI层有bug，核心层也能保证数据正确
+
+### 动画系统集成
+
+**TimeSlotAnimator动画**：
+- `PlayHighlight()` - 槽位被占用时的高亮动画
+- `PlayUnhighlight()` - 槽位释放时的动画
+- `PlayCardPlaced()` - 卡牌放置成功的冲击效果
+- `PlayCardRemoved()` - 卡牌移除的弹性恢复
+- `PlayPulse()` - 持续脉冲效果
+- `PlayShake()` - 错误提示的摇晃
+
+**CardView动画**：
+- `PlayAttachToSlotAnimation()` - 卡牌挂载动画（缩小到0.5倍）
+- `PlayRemoveFromSlotAnimation()` - 卡牌移除动画（放大+上浮，无旋转）
+- `PlayPlacementFailedAnimation()` - 放置失败动画（摇晃+红闪）
+
+### 关键代码位置
+
+```csharp
+// CardView.cs - 卡牌放置
+private void OnCardPlayedToTimeline(int timeSlot)
+{
+    // 1. UI层预检查
+    if (slot.IsOccupied) { /* 失败处理 */ }
+    
+    // 2. 核心API同步
+    bool canPlace = timeline.AddCardToTimeline(card, timeSlot);
+    
+    // 3. UI更新（仅在canPlace=true时）
+    if (canPlace) {
+        timelineView.AttachCardToSlot(timeSlot, this);
+    }
+}
+
+// TimelineView.cs - UI层挂载
+public void AttachCardToSlot(int startTimeSlot, CardView cardView)
+{
+    // 1. 检查所有槽位是否已占用
+    for (int i = startTimeSlot; i < startTimeSlot + executionTime; i++) {
+        if (timeSlots[i].IsOccupied) { return; }
+    }
+    
+    // 2. 挂载卡牌UI
+    timeSlots[startTimeSlot].AttachCard(cardView);
+    
+    // 3. 标记所有占用的槽位
+    for (int i = startTimeSlot; i < startTimeSlot + executionTime; i++) {
+        timeSlots[i].SetOccupied(color, isOccupied: true);
+        PlaySlotOccupiedAnimation(i);  // 波浪动画
+    }
+}
+
+// TimeSlotUI.cs - 单个槽位
+public bool IsOccupied { get; private set; }
+
+public void SetOccupied(Color color, bool isOccupied = true)
+{
+    this.isOccupied = isOccupied;
+    backgroundImage.color = color;
+}
+```
+
+### 常见问题排查
+
+**Q: 卡牌可以重复挂载到同一槽位？**
+- 检查 `TimeSlotUI.IsOccupied` 是否正确设置
+- 检查 `AttachCardToSlot()` 中的占用检测逻辑
+
+**Q: 移除卡牌后槽位仍然显示为占用？**
+- 检查 `RemoveCardFromSlot()` 是否正确清除所有槽位
+- 检查 `SetOccupied(color, false)` 是否被调用
+
+**Q: 动画不播放？**
+- 检查 `TimeSlotAnimator` 组件是否正确挂载
+- 检查DOTween是否正确导入
+- 查看Console是否有动画相关的错误
+
+**Q: 核心API和UI状态不同步？**
+- 确保所有UI操作都先调用核心API
+- 检查 `AddCardToTimeline()` 和 `RemoveFromTimeline()` 的返回值
+- 使用Debug.Log追踪同步流程
+

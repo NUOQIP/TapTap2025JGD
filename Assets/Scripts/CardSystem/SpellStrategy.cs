@@ -1,5 +1,6 @@
 using UnityEngine;
 using CardCore.BattleSystem;
+using CardSystem;
 
 namespace CardCore.CardSystem
 {
@@ -156,10 +157,56 @@ namespace CardCore.CardSystem
     {
         public void Execute(Spell spell, BattleSystem.Unit target, Card card, BattleSystem.Unit attacker = null)
         {
-            // 被动法术通常修改卡牌的当前数值
-            int modifier = spell.Value;
-            card.CurrentValue += modifier;
-            Debug.Log($"[Passive] Modified card value by {modifier}. New value: {card.CurrentValue}");
+            // 调参型词条（20001-20008）
+            switch (spell.Id)
+            {
+                case 20001: // 调参（+1）
+                    card.CurrentValue += 1;
+                    Debug.Log($"[调参+1] 卡牌数值: {card.CurrentValue}");
+                    break;
+                
+                case 20002: // 调参（+2）
+                    card.CurrentValue += 2;
+                    Debug.Log($"[调参+2] 卡牌数值: {card.CurrentValue}");
+                    break;
+                
+                case 20003: // 调参（+3）
+                    card.CurrentValue += 3;
+                    Debug.Log($"[调参+3] 卡牌数值: {card.CurrentValue}");
+                    break;
+                
+                case 20004: // 调参（-1）
+                    card.CurrentValue -= 1;
+                    Debug.Log($"[调参-1] 卡牌数值: {card.CurrentValue}");
+                    break;
+                
+                case 20005: // 调参（-2）
+                    card.CurrentValue -= 2;
+                    Debug.Log($"[调参-2] 卡牌数值: {card.CurrentValue}");
+                    break;
+                
+                case 20006: // 调参（-3）
+                    card.CurrentValue -= 3;
+                    Debug.Log($"[调参-3] 卡牌数值: {card.CurrentValue}");
+                    break;
+                
+                case 20007: // 调参（*2）
+                    card.CurrentValue *= 2;
+                    Debug.Log($"[调参×2] 卡牌数值: {card.CurrentValue}");
+                    break;
+                
+                case 20008: // 调参（±）正负反转
+                    card.CurrentValue = -card.CurrentValue;
+                    Debug.Log($"[调参±] 卡牌数值反转: {card.CurrentValue}");
+                    break;
+                
+                default:
+                    // 通用被动修改
+                    int modifier = spell.Value;
+                    card.CurrentValue += modifier;
+                    Debug.Log($"[Passive] Modified card value by {modifier}. New value: {card.CurrentValue}");
+                    break;
+            }
         }
     }
 

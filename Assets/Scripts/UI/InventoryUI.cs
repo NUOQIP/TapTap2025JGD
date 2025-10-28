@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using CardCore.CardSystem;
 using CardCore.BattleSystem;
 using CardCore.Input;
+using CardSystem;
 
 namespace CardCore.UI
 {

@@ -5,6 +5,8 @@ using CardCore.Data;
 using CardCore.Core;
 using System.Collections.Generic;
 using System.Linq;
+using CardSystem;
+using SpellType = CardSystem.SpellType;
 
 namespace CardCore.Integration
 {
@@ -19,15 +21,15 @@ namespace CardCore.Integration
         public static Spell ConvertToRuntimeSpell(SpellData scriptableData)
         {
             // 映射 SpellType
-            CardSystem.SpellType runtimeType = scriptableData.spellType switch
+            SpellType runtimeType = scriptableData.spellType switch
             {
-                Core.SpellType.Value => CardSystem.SpellType.Number,
+                Core.SpellType.Value => SpellType.Number,
                 Core.SpellType.Base => MapSpellActionToType(scriptableData.action),
-                _ => CardSystem.SpellType.Damage
+                _ => SpellType.Damage
             };
 
             // 映射 SpellShape
-            CardSystem.SpellShape runtimeShape = MapShapeToEnum(scriptableData.shape);
+            SpellShape runtimeShape = MapShapeToEnum(scriptableData.shape);
 
             // 创建运行时 Spell
             var spell = new Spell(
@@ -47,42 +49,42 @@ namespace CardCore.Integration
         /// <summary>
         /// 将 SpellAction 映射到运行时 SpellType
         /// </summary>
-        private static CardSystem.SpellType MapSpellActionToType(SpellAction action)
+        private static SpellType MapSpellActionToType(SpellAction action)
         {
             return action switch
             {
-                SpellAction.Damage => CardSystem.SpellType.Damage,
-                SpellAction.Heal => CardSystem.SpellType.Buff,
-                SpellAction.Shield => CardSystem.SpellType.Buff,
-                SpellAction.Draw => CardSystem.SpellType.Draw,
-                SpellAction.Discard => CardSystem.SpellType.Discard,
-                _ => CardSystem.SpellType.Special
+                SpellAction.Damage => SpellType.Damage,
+                SpellAction.Heal => SpellType.Buff,
+                SpellAction.Shield => SpellType.Buff,
+                SpellAction.Draw => SpellType.Draw,
+                SpellAction.Discard => SpellType.Discard,
+                _ => SpellType.Special
             };
         }
 
         /// <summary>
         /// 将坐标列表映射到 SpellShape 枚举
         /// </summary>
-        private static CardSystem.SpellShape MapShapeToEnum(List<Vector2Int> shape)
+        private static SpellShape MapShapeToEnum(List<Vector2Int> shape)
         {
             if (shape == null || shape.Count == 0)
-                return CardSystem.SpellShape.SmallRect;
+                return SpellShape.SmallRect;
 
             int count = shape.Count;
             return count switch
             {
-                1 => CardSystem.SpellShape.SmallRect,
-                2 => CardSystem.SpellShape.Line2,
-                3 => CardSystem.SpellShape.Line3,
+                1 => SpellShape.SmallRect,
+                2 => SpellShape.Line2,
+                3 => SpellShape.Line3,
                 4 => DetermineComplexShape(shape),
-                _ => CardSystem.SpellShape.LargeRect
+                _ => SpellShape.LargeRect
             };
         }
 
         /// <summary>
         /// 判断复杂形状（L、T、Z 等）
         /// </summary>
-        private static CardSystem.SpellShape DetermineComplexShape(List<Vector2Int> shape)
+        private static SpellShape DetermineComplexShape(List<Vector2Int> shape)
         {
             // 简化逻辑：根据形状特征判断
             if (shape.Count == 4)
@@ -94,17 +96,17 @@ namespace CardCore.Integration
                 var maxY = shape.Max(p => p.y);
 
                 if (maxX - minX == 1 && maxY - minY == 1)
-                    return CardSystem.SpellShape.MediumRect;
+                    return SpellShape.MediumRect;
 
                 // 判断是否是直线
                 if (shape.All(p => p.x == shape[0].x) || shape.All(p => p.y == shape[0].y))
-                    return CardSystem.SpellShape.Line4;
+                    return SpellShape.Line4;
 
                 // 默认返回 L 形
-                return CardSystem.SpellShape.LShape;
+                return SpellShape.LShape;
             }
 
-            return CardSystem.SpellShape.SmallRect;
+            return SpellShape.SmallRect;
         }
 
         /// <summary>

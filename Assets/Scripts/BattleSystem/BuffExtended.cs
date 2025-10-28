@@ -1,8 +1,9 @@
-using System.Collections.Generic;
+using CardCore.BattleSystem;
 using UnityEngine;
+using CardSystem;
 using CardCore.CardSystem;
 
-namespace CardCore.BattleSystem
+namespace BattleSystem
 {
     /// <summary>
     /// 扩展Buff类，支持层数、ID和自定义效果
@@ -12,9 +13,9 @@ namespace CardCore.BattleSystem
         public int Id { get; private set; }
         public int Stacks { get; private set; }
         public bool IsPermanent { get; private set; }
-        
+
         // 引用上下文对象
-        protected BattleSystem battleSystem;
+        protected CardCore.BattleSystem.BattleSystem battleSystem;
         protected Unit owner;
 
         public BuffExtended(int id, string name, CardCore.BattleSystem.BuffType type, float value, bool isPermanent = false, int duration = -1, int stacks = 1)
@@ -28,7 +29,7 @@ namespace CardCore.BattleSystem
         /// <summary>
         /// 设置上下文引用
         /// </summary>
-        public void SetContext(BattleSystem battle, Unit owner)
+        public void SetContext(CardCore.BattleSystem.BattleSystem battle, Unit owner)
         {
             this.battleSystem = battle;
             this.owner = owner;
@@ -108,7 +109,7 @@ namespace CardCore.BattleSystem
     // ========== 具体BUFF实现 ==========
 
     /// <summary>
-    /// 40001 【编译】回合开始额外抽1张牌
+    /// ID 40001【编译】下回合开始时，额外抽取X张卡牌（最多4张）
     /// </summary>
     public class CompileBuff : BuffExtended
     {
@@ -120,21 +121,21 @@ namespace CardCore.BattleSystem
         {
             if (battleSystem != null)
             {
-                Debug.Log($"[Buff] {owner.Name} 触发【编译】效果：额外抽1张牌");
-                
                 // 获取GameManager
                 var gameManager = GameManager.Instance;
                 if (gameManager != null)
                 {
                     // 判断是玩家还是敌人
-                    var cardSystem = (owner == battleSystem.Player) 
-                        ? gameManager.PlayerCardSystem 
+                    var cardSystem = (owner == battleSystem.Player)
+                        ? gameManager.PlayerCardSystem
                         : gameManager.EnemyCardSystem;
-                    
+
                     if (cardSystem != null)
                     {
-                        cardSystem.Draw(1);
-                        Debug.Log($"[Buff] {owner.Name} 通过【编译】抽了1张牌");
+                        // 根据层数抽牌，最多4张
+                        int drawCount = Mathf.Min(Stacks, 4);
+                        cardSystem.Draw(drawCount);
+                        Debug.Log($"[Buff] {owner.Name} 触发【编译】：额外抽{drawCount}张牌");
                     }
                 }
             }
@@ -142,7 +143,7 @@ namespace CardCore.BattleSystem
     }
 
     /// <summary>
-    /// 40002 【扫盘】受到的伤害减少25%
+    /// ID 40002【扫盘】造成伤害减少25%
     /// </summary>
     public class SweepBuff : BuffExtended
     {
@@ -152,10 +153,10 @@ namespace CardCore.BattleSystem
         {
         }
 
-        public override float ModifyIncomingDamage(float damage)
+        public override float ModifyOutgoingDamage(float damage)
         {
             float reduced = damage * (1f - DamageReduction);
-            Debug.Log($"[Buff] {owner.Name} 【扫盘】减伤：{damage} -> {reduced}");
+            Debug.Log($"[Buff] {owner.Name} 【扫盘】减少造成伤害：{damage} -> {reduced}");
             return reduced;
         }
     }
@@ -209,7 +210,7 @@ namespace CardCore.BattleSystem
     }
 
     /// <summary>
-    /// 40005 【三角同调】添加特殊卡牌
+    /// ID 40005【三角同调】下回合开始时，在手牌加入一张【同调素材】（施法时间=1，附带【同调】词条）
     /// </summary>
     public class TriangleSyncBuff : BuffExtended
     {
@@ -221,23 +222,26 @@ namespace CardCore.BattleSystem
         {
             if (battleSystem != null)
             {
-                Debug.Log($"[Buff] {owner.Name} 触发【三角同调】：添加特殊卡牌");
-                
                 // 获取GameManager
                 var gameManager = GameManager.Instance;
                 if (gameManager != null)
                 {
                     // 判断是玩家还是敌人
-                    var cardSystem = (owner == battleSystem.Player) 
-                        ? gameManager.PlayerCardSystem 
+                    var cardSystem = (owner == battleSystem.Player)
+                        ? gameManager.PlayerCardSystem
                         : gameManager.EnemyCardSystem;
-                    
+
                     if (cardSystem != null)
                     {
-                        // 创建三角同调专属卡牌
-                        var specialCard = new CardCore.CardSystem.Card(99001, "三角同调卡", 5);
-                        cardSystem.Hand.Add(specialCard);
-                        Debug.Log($"[Buff] {owner.Name} 通过【三角同调】获得了特殊卡牌");
+                        // 创建同调素材卡牌（ID 99001，施法时间=1，附带同调词条）
+                        var syncCard = new Card(99001, "同调素材", 5);
+
+                        // 添加同调词条（ID 10009）
+                        var syncSpell = new Spell(10009);
+                        syncCard.AppendSpellLocation(syncSpell, new Vector2Int(0, 0));
+
+                        cardSystem.Hand.Add(syncCard);
+                        Debug.Log($"[Buff] {owner.Name} 触发【三角同调】：在手牌加入【同调素材】");
                     }
                 }
             }
@@ -245,7 +249,7 @@ namespace CardCore.BattleSystem
     }
 
     /// <summary>
-    /// 40006 【清机全家桶】添加垃圾卡牌
+    /// ID 40006【清机全家桶】下回合开始时，在抽牌堆中加入2张"广告弹窗"（无效果，回合结束时不进入弃牌堆，直接除外）
     /// </summary>
     public class JunkBundleBuff : BuffExtended
     {
@@ -257,23 +261,25 @@ namespace CardCore.BattleSystem
         {
             if (battleSystem != null)
             {
-                Debug.Log($"[Buff] {owner.Name} 触发【清机全家桶】：添加垃圾卡牌");
-                
                 // 获取GameManager
                 var gameManager = GameManager.Instance;
                 if (gameManager != null)
                 {
                     // 判断是玩家还是敌人
-                    var cardSystem = (owner == battleSystem.Player) 
-                        ? gameManager.PlayerCardSystem 
+                    var cardSystem = (owner == battleSystem.Player)
+                        ? gameManager.PlayerCardSystem
                         : gameManager.EnemyCardSystem;
-                    
+
                     if (cardSystem != null)
                     {
-                        // 创建垃圾卡牌（低价值的卡牌）
-                        var junkCard = new CardCore.CardSystem.Card(99002, "垃圾文件", 1);
-                        cardSystem.Hand.Add(junkCard);
-                        Debug.Log($"[Buff] {owner.Name} 通过【清机全家桶】获得了垃圾卡牌");
+                        // 创建2张广告弹窗卡牌（ID 99002，无效果，特殊处理）
+                        for (int i = 0; i < 2; i++)
+                        {
+                            var adPopup = new Card(99002, "广告弹窗", 0);
+                            adPopup.IsExcludedCard = true; // 标记为特殊卡牌，回合结束时除外
+                            cardSystem.Deck.Add(adPopup);
+                        }
+                        Debug.Log($"[Buff] {owner.Name} 触发【清机全家桶】：在抽牌堆加入2张广告弹窗");
                     }
                 }
             }
@@ -281,235 +287,279 @@ namespace CardCore.BattleSystem
     }
 
     /// <summary>
-    /// 40007 【蓝屏】造成的伤害减少25%
+    /// ID 40007【骇入】下回合开始时，第一个行动块的X变为-1
     /// </summary>
-    public class BlueScreenBuff : BuffExtended
+    public class HackBuff : BuffExtended
     {
-        private const float DamageReduction = 0.25f;
+        public HackBuff() : base(40007, "骇入", CardCore.BattleSystem.BuffType.Generic, 0, false, -1)
+        {
+        }
 
-        public BlueScreenBuff() : base(40007, "蓝屏", CardCore.BattleSystem.BuffType.Generic, DamageReduction, false, -1)
+        public override void OnTurnStart()
+        {
+            if (battleSystem != null)
+            {
+                var timeline = battleSystem.CurrentTimeline;
+                if (timeline != null)
+                {
+                    // 获取第一个时间槽的卡牌
+                    var firstCard = timeline.GetCardAtTime(0);
+                    if (firstCard != null)
+                    {
+                        firstCard.CurrentValue = -1;
+                        Debug.Log($"[Buff] {owner.Name} 触发【骇入】：第一个行动块X变为-1");
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// ID 40008【乱码】(永久)每张牌的运算时间随机化
+    /// </summary>
+    public class GarbledBuff : BuffExtended
+    {
+        public GarbledBuff() : base(40008, "乱码", CardCore.BattleSystem.BuffType.Generic, 0, true, -1)
+        {
+        }
+
+        // 运算时间随机化已在Timeline.AddCardToTimeline中实现
+    }
+
+    /// <summary>
+    /// ID 40009【农垒】(永久)回合结束时，护盾值将不会被清零
+    /// </summary>
+    public class FarmWallBuff : BuffExtended
+    {
+        public FarmWallBuff() : base(40009, "农垒", CardCore.BattleSystem.BuffType.Generic, 0, true, -1)
+        {
+        }
+
+        public override void OnTurnEnd()
+        {
+            // 护盾保留逻辑已在Unit.ApplyBuffs的TurnEnd分支中实现
+            Debug.Log($"[Buff] {owner.Name} 【农垒】：护盾保留 (当前护盾: {owner.Shield})");
+        }
+    }
+
+    /// <summary>
+    /// ID 40010【冲浪检察官】(永久)每回合最多使用2张卡牌
+    /// </summary>
+    public class SurfInspectorBuff : BuffExtended
+    {
+        private const int MaxCardsPerTurn = 2;
+        private int cardsPlayedThisTurn = 0;
+
+        public SurfInspectorBuff() : base(40010, "冲浪检察官", CardCore.BattleSystem.BuffType.Generic, 0, true, -1)
+        {
+        }
+
+        public override void OnTurnStart()
+        {
+            cardsPlayedThisTurn = 0;
+            Debug.Log($"[Buff] {owner.Name} 【冲浪检察官】：本回合可使用{MaxCardsPerTurn}张卡牌");
+        }
+
+        /// <summary>
+        /// 检查是否可以使用卡牌
+        /// </summary>
+        public bool CanPlayCard()
+        {
+            return cardsPlayedThisTurn < MaxCardsPerTurn;
+        }
+
+        /// <summary>
+        /// 记录卡牌使用
+        /// </summary>
+        public void OnCardPlayed()
+        {
+            cardsPlayedThisTurn++;
+            Debug.Log($"[Buff] {owner.Name} 【冲浪检察官】：已使用{cardsPlayedThisTurn}/{MaxCardsPerTurn}张卡牌");
+        }
+    }
+
+    /// <summary>
+    /// ID 40011【冷静球】受到的伤害减半
+    /// </summary>
+    public class CalmBallBuff : BuffExtended
+    {
+        public CalmBallBuff() : base(40011, "冷静球", CardCore.BattleSystem.BuffType.Defense, 0.5f, false, -1)
+        {
+        }
+
+        public override float ModifyIncomingDamage(float damage)
+        {
+            float reduced = damage * 0.5f;
+            Debug.Log($"[Buff] {owner.Name} 【冷静球】减伤：{damage} -> {reduced}");
+            return reduced;
+        }
+    }
+
+    /// <summary>
+    /// ID 40012【愤怒球】造成的伤害翻倍，受到的伤害翻倍
+    /// </summary>
+    public class RageBallBuff : BuffExtended
+    {
+        public RageBallBuff() : base(40012, "愤怒球", CardCore.BattleSystem.BuffType.Attack, 2f, false, -1)
+        {
+        }
+
+        public override float ModifyOutgoingDamage(float damage)
+        {
+            float doubled = damage * 2f;
+            Debug.Log($"[Buff] {owner.Name} 【愤怒球】增伤：{damage} -> {doubled}");
+            return doubled;
+        }
+
+        public override float ModifyIncomingDamage(float damage)
+        {
+            float doubled = damage * 2f;
+            Debug.Log($"[Buff] {owner.Name} 【愤怒球】受伤：{damage} -> {doubled}");
+            return doubled;
+        }
+    }
+
+    /// <summary>
+    /// ID 40013【雷电球】回合结束时对玩家造成7点伤害
+    /// </summary>
+    public class ThunderBallBuff : BuffExtended
+    {
+        private const int DamagePerTurn = 7;
+
+        public ThunderBallBuff() : base(40013, "雷电球", CardCore.BattleSystem.BuffType.Generic, -DamagePerTurn, false, -1)
+        {
+        }
+
+        public override void OnTurnEnd()
+        {
+            if (owner != null)
+            {
+                int actualDamage = owner.TakeDamage(DamagePerTurn);
+                Debug.Log($"[Buff] {owner.Name} 触发【雷电球】：受到{actualDamage}点伤害");
+            }
+        }
+    }
+
+    /// <summary>
+    /// ID 40014【正常状态】(永久)BOSS处于正常状态，X回合内受到的伤害≥Y，则进入【弱化状态】3回合；反之进入【强化状态】3回合
+    /// </summary>
+    public class NormalStateBuff : BuffExtended
+    {
+        private int accumulatedDamage = 0;
+        private int checkRounds;
+        private int damageThreshold;
+
+        public NormalStateBuff(int checkRounds = 3, int damageThreshold = 20)
+            : base(40014, "正常状态", CardCore.BattleSystem.BuffType.Generic, 0, true, -1)
+        {
+            this.checkRounds = checkRounds;
+            this.damageThreshold = damageThreshold;
+        }
+
+        public override float ModifyIncomingDamage(float damage)
+        {
+            accumulatedDamage += Mathf.RoundToInt(damage);
+            Debug.Log($"[Buff] {owner.Name} 【正常状态】累计受伤：{accumulatedDamage}");
+            return damage;
+        }
+
+        public override void OnTurnEnd()
+        {
+            // 每回合检查是否达到判定条件
+            if (checkRounds > 0)
+            {
+                checkRounds--;
+                Debug.Log($"[Buff] {owner.Name} 【正常状态】：剩余 {checkRounds} 回合进行判定");
+            }
+
+            // 达到判定回合数时进行状态切换
+            if (checkRounds == 0)
+            {
+                Debug.Log($"[Buff] {owner.Name} 【正常状态】进行状态判定（累计伤害: {accumulatedDamage}, 阈值: {damageThreshold}）");
+
+                if (accumulatedDamage >= damageThreshold)
+                {
+                    // 切换到弱化状态
+                    Debug.Log($"[Buff] {owner.Name} 【正常状态】→【弱化状态】（受伤 {accumulatedDamage} ≥ 阈值 {damageThreshold}）");
+                    // 按ID查找并移除【正常状态】
+                    var normalBuff = owner.GetBuffById(40014);
+                    if (normalBuff != null)
+                    {
+                        owner.RemoveBuff(normalBuff);
+                    }
+
+                    // 添加弱化状态BUFF（ID 40015）
+                    var weakenedBuff = global::BattleSystem.BuffFactory.CreateBuff(40015);
+                    if (weakenedBuff != null)
+                    {
+                        owner.AddBuff(weakenedBuff);
+                    }
+                }
+                else
+                {
+                    // 切换到强化状态
+                    Debug.Log($"[Buff] {owner.Name} 【正常状态】→【强化状态】（受伤 {accumulatedDamage} < 阈值 {damageThreshold}）");
+                    // 按ID查找并移除【正常状态】
+                    var normalBuff2 = owner.GetBuffById(40014);
+                    if (normalBuff2 != null)
+                    {
+                        owner.RemoveBuff(normalBuff2);
+                    }
+
+                    // 添加强化状态BUFF（ID 40016）
+                    var strengthenedBuff = global::BattleSystem.BuffFactory.CreateBuff(40016);
+                    if (strengthenedBuff != null)
+                    {
+                        owner.AddBuff(strengthenedBuff);
+                    }
+                }
+                
+                // 状态切换后重置
+                accumulatedDamage = 0;
+            }
+        }
+    }
+
+    /// <summary>
+    /// ID 40015【弱化状态】(永久)BOSS处于弱化状态
+    /// </summary>
+    public class WeakenedStateBuff : BuffExtended
+    {
+        private const float DamageReduction = 0.5f;
+
+        public WeakenedStateBuff() : base(40015, "弱化状态", CardCore.BattleSystem.BuffType.Generic, -DamageReduction, true, 3)
         {
         }
 
         public override float ModifyOutgoingDamage(float damage)
         {
             float reduced = damage * (1f - DamageReduction);
-            Debug.Log($"[Buff] {owner.Name} 【蓝屏】减伤：{damage} -> {reduced}");
+            Debug.Log($"[Buff] {owner.Name} 【弱化状态】减伤：{damage} -> {reduced}");
             return reduced;
         }
     }
 
     /// <summary>
-    /// 40008 【蜂鸣器】造成的伤害增加25%
+    /// ID 40016【强化状态】(永久)BOSS处于强化状态
     /// </summary>
-    public class BuzzerBuff : BuffExtended
+    public class EnhancedStateBuff : BuffExtended
     {
-        private const float DamageIncrease = 0.25f;
+        private const float DamageIncrease = 0.5f;
 
-        public BuzzerBuff() : base(40008, "蜂鸣器", CardCore.BattleSystem.BuffType.Attack, DamageIncrease, false, -1)
+        public EnhancedStateBuff() : base(40016, "强化状态", CardCore.BattleSystem.BuffType.Attack, DamageIncrease, true, 3)
         {
         }
 
         public override float ModifyOutgoingDamage(float damage)
         {
             float increased = damage * (1f + DamageIncrease);
-            Debug.Log($"[Buff] {owner.Name} 【蜂鸣器】增伤：{damage} -> {increased}");
+            Debug.Log($"[Buff] {owner.Name} 【强化状态】增伤：{damage} -> {increased}");
             return increased;
         }
     }
 
     /// <summary>
-    /// 40009 【网络延迟】持续3回合，回合开始抽-1张牌
-    /// </summary>
-    public class NetworkDelayBuff : BuffExtended
-    {
-        public NetworkDelayBuff() : base(40009, "网络延迟", CardCore.BattleSystem.BuffType.Generic, -1, false, 3)
-        {
-        }
-
-        public override void OnTurnStart()
-        {
-            if (battleSystem != null)
-            {
-                Debug.Log($"[Buff] {owner.Name} 触发【网络延迟】：抽牌-1");
-                
-                // 获取GameManager
-                var gameManager = GameManager.Instance;
-                if (gameManager != null)
-                {
-                    // 判断是玩家还是敌人
-                    var cardSystem = (owner == battleSystem.Player) 
-                        ? gameManager.PlayerCardSystem 
-                        : gameManager.EnemyCardSystem;
-                    
-                    if (cardSystem != null && cardSystem.Hand.Count > 0)
-                    {
-                        // 随机弃掉一张手牌
-                        int randomIndex = UnityEngine.Random.Range(0, cardSystem.Hand.Count);
-                        var discardedCard = cardSystem.Discard(randomIndex);
-                        Debug.Log($"[Buff] {owner.Name} 通过【网络延迟】弃掉了 {discardedCard?.CardName ?? "未知卡牌"}");
-                    }
-                    else
-                    {
-                        Debug.Log($"[Buff] {owner.Name} 手牌为空，【网络延迟】无法弃牌");
-                    }
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// 40010 【散热】持续3回合，回合开始额外抽1张牌
-    /// </summary>
-    public class CoolingBuff : BuffExtended
-    {
-        public CoolingBuff() : base(40010, "散热", CardCore.BattleSystem.BuffType.Generic, 1, false, 3)
-        {
-        }
-
-        public override void OnTurnStart()
-        {
-            if (battleSystem != null)
-            {
-                Debug.Log($"[Buff] {owner.Name} 触发【散热】：额外抽1张牌");
-                
-                // 获取GameManager
-                var gameManager = GameManager.Instance;
-                if (gameManager != null)
-                {
-                    // 判断是玩家还是敌人
-                    var cardSystem = (owner == battleSystem.Player) 
-                        ? gameManager.PlayerCardSystem 
-                        : gameManager.EnemyCardSystem;
-                    
-                    if (cardSystem != null)
-                    {
-                        cardSystem.Draw(1);
-                        Debug.Log($"[Buff] {owner.Name} 通过【散热】抽了1张牌");
-                    }
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// 40011 【固件更新】持续3回合，回合开始获得2点护盾
-    /// </summary>
-    public class FirmwareUpdateBuff : BuffExtended
-    {
-        private const int ShieldPerTurn = 2;
-
-        public FirmwareUpdateBuff() : base(40011, "固件更新", CardCore.BattleSystem.BuffType.ShieldRegen, ShieldPerTurn, false, 3)
-        {
-        }
-
-        public override void OnTurnStart()
-        {
-            if (owner != null)
-            {
-                owner.AddShield(ShieldPerTurn);
-                Debug.Log($"[Buff] {owner.Name} 触发【固件更新】：获得{ShieldPerTurn}点护盾");
-            }
-        }
-    }
-
-    /// <summary>
-    /// 40012 【硬件损坏】持续3回合，回合开始失去2点护盾
-    /// </summary>
-    public class HardwareDamageBuff : BuffExtended
-    {
-        private const int ShieldLoss = 2;
-
-        public HardwareDamageBuff() : base(40012, "硬件损坏", CardCore.BattleSystem.BuffType.Generic, -ShieldLoss, false, 3)
-        {
-        }
-
-        public override void OnTurnStart()
-        {
-            if (owner != null && owner.Shield > 0)
-            {
-                int lostShield = Mathf.Min(owner.Shield, ShieldLoss);
-                owner.RemoveShield(ShieldLoss);
-                Debug.Log($"[Buff] {owner.Name} 触发【硬件损坏】：失去{lostShield}点护盾 (剩余护盾: {owner.Shield})");
-            }
-        }
-    }
-
-    /// <summary>
-    /// 40013 【加固】获得的护盾增加50%
-    /// </summary>
-    public class ReinforceBuff : BuffExtended
-    {
-        private const float ShieldBonus = 0.5f;
-
-        public ReinforceBuff() : base(40013, "加固", CardCore.BattleSystem.BuffType.Generic, ShieldBonus, false, -1)
-        {
-        }
-
-        public override float ModifyShieldGain(float shield)
-        {
-            float increased = shield * (1f + ShieldBonus);
-            Debug.Log($"[Buff] {owner.Name} 【加固】增强护盾：{shield} -> {increased}");
-            return increased;
-        }
-    }
-
-    /// <summary>
-    /// 40014 【待机模式】BOSS专属，造成的伤害减少50%，受到的伤害减少50%
-    /// </summary>
-    public class StandbyModeBuff : BuffExtended
-    {
-        private const float Reduction = 0.5f;
-
-        public StandbyModeBuff() : base(40014, "待机模式", CardCore.BattleSystem.BuffType.Generic, Reduction, true, -1)
-        {
-        }
-
-        public override float ModifyOutgoingDamage(float damage)
-        {
-            return damage * (1f - Reduction);
-        }
-
-        public override float ModifyIncomingDamage(float damage)
-        {
-            return damage * (1f - Reduction);
-        }
-    }
-
-    /// <summary>
-    /// 40015 【工作模式】BOSS专属，无特殊效果（平衡状态）
-    /// </summary>
-    public class WorkModeBuff : BuffExtended
-    {
-        public WorkModeBuff() : base(40015, "工作模式", CardCore.BattleSystem.BuffType.Generic, 0, true, -1)
-        {
-        }
-    }
-
-    /// <summary>
-    /// 40016 【性能模式】BOSS专属，造成的伤害增加50%，受到的伤害增加50%
-    /// </summary>
-    public class PerformanceModeBuff : BuffExtended
-    {
-        private const float Increase = 0.5f;
-
-        public PerformanceModeBuff() : base(40016, "性能模式", CardCore.BattleSystem.BuffType.Generic, Increase, true, -1)
-        {
-        }
-
-        public override float ModifyOutgoingDamage(float damage)
-        {
-            return damage * (1f + Increase);
-        }
-
-        public override float ModifyIncomingDamage(float damage)
-        {
-            return damage * (1f + Increase);
-        }
-    }
-
-    /// <summary>
-    /// 40017 【数据备份】每回合恢复2点生命值
+    /// ID 40017【数据备份】每回合恢复2点生命值
     /// </summary>
     public class DataBackupBuff : BuffExtended
     {
@@ -530,13 +580,28 @@ namespace CardCore.BattleSystem
     }
 
     /// <summary>
-    /// 40018 【病毒感染】每回合失去2点生命值
+    /// ID 40018【安全组】获得的护盾值*2
     /// </summary>
-    public class VirusInfectionBuff : BuffExtended
+    public class SecurityGroupBuff : BuffExtended
     {
-        private const int DamagePerTurn = 2;
+        public SecurityGroupBuff() : base(40018, "安全组", CardCore.BattleSystem.BuffType.Generic, 2f, false, -1)
+        {
+        }
 
-        public VirusInfectionBuff() : base(40018, "病毒感染", CardCore.BattleSystem.BuffType.Generic, -DamagePerTurn, false, -1)
+        public override float ModifyShieldGain(float shield)
+        {
+            float doubled = shield * 2f;
+            Debug.Log($"[Buff] {owner.Name} 【安全组】护盾加倍：{shield} -> {doubled}");
+            return doubled;
+        }
+    }
+
+    /// <summary>
+    /// ID 40019【防火墙】下回合开始时，获得X点护盾
+    /// </summary>
+    public class FirewallBuff : BuffExtended
+    {
+        public FirewallBuff() : base(40019, "防火墙", CardCore.BattleSystem.BuffType.ShieldRegen, 0, false, -1)
         {
         }
 
@@ -544,25 +609,10 @@ namespace CardCore.BattleSystem
         {
             if (owner != null)
             {
-                int actualDamage = owner.TakeDamage(DamagePerTurn);
-                Debug.Log($"[Buff] {owner.Name} 触发【病毒感染】：失去{actualDamage}点生命值");
+                int shieldGain = Mathf.RoundToInt(Stacks);
+                owner.AddShield(shieldGain);
+                Debug.Log($"[Buff] {owner.Name} 触发【防火墙】：获得{shieldGain}点护盾");
             }
-        }
-    }
-
-    /// <summary>
-    /// 40019 【系统重启】持续1回合，无法行动
-    /// </summary>
-    public class SystemRestartBuff : BuffExtended
-    {
-        public SystemRestartBuff() : base(40019, "系统重启", CardCore.BattleSystem.BuffType.Generic, 0, false, 1)
-        {
-        }
-
-        // 无法行动的效果需要在BattleSystem中实现检查
-        public bool CannotAct()
-        {
-            return true;
         }
     }
 }

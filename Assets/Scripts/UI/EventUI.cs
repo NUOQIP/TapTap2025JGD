@@ -93,7 +93,7 @@ namespace CardCore.UI
 
         private void ApplyChoice(EventChoice c)
         {
-            var gm = CardCore.GameManager.Instance;
+            var gm = GameManager.Instance;
             if (gm == null)
             {
                 Debug.LogWarning("[EventUI] GameManager 未找到，无法应用事件选项");

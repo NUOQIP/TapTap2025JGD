@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CardSystem;
 using UnityEngine;
 
 namespace CardCore.CardSystem
@@ -13,6 +14,9 @@ namespace CardCore.CardSystem
         
         // 卡牌的使用者（用于BUFF系统）
         public BattleSystem.Unit Owner { get; set; }
+        
+        // 特殊卡牌标记（如广告弹窗，回合结束时除外而非进入弃牌堆）
+        public bool IsExcludedCard { get; set; } = false;
 
         private class BackpackContent
         {
@@ -228,6 +232,59 @@ namespace CardCore.CardSystem
             int minX = coords.Min(c => c.x);
             int minY = coords.Min(c => c.y);
             return coords.Select(c => new Vector2Int(c.x - minX, c.y - minY)).ToList();
+        }
+        
+        // ==================== 扩展方法（用于词条系统） ====================
+        
+        private int useCount = 0; // 卡牌使用次数
+        private bool loopFlag = false; // 循环标记
+        
+        /// <summary>
+        /// 获取卡牌使用次数（用于【自增】词条）
+        /// </summary>
+        public int GetUseCount()
+        {
+            return useCount;
+        }
+        
+        /// <summary>
+        /// 增加使用次数
+        /// </summary>
+        public void IncrementUseCount()
+        {
+            useCount++;
+        }
+        
+        /// <summary>
+        /// 重置使用次数
+        /// </summary>
+        public void ResetUseCount()
+        {
+            useCount = 0;
+        }
+        
+        /// <summary>
+        /// 设置循环标记（用于【循环】词条）
+        /// </summary>
+        public void SetLoopFlag(bool value)
+        {
+            loopFlag = value;
+        }
+        
+        /// <summary>
+        /// 获取循环标记
+        /// </summary>
+        public bool GetLoopFlag()
+        {
+            return loopFlag;
+        }
+        
+        /// <summary>
+        /// 获取卡牌词条数量（用于【超量】【矩阵】词条）
+        /// </summary>
+        public int GetSpellCount()
+        {
+            return backpackContent.Count;
         }
     }
 }

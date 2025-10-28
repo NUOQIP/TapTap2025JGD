@@ -30,7 +30,7 @@ namespace CardCore.BattleSystem
         public string BuffType { get; private set; } // Deprecated-compatible
         public CardCore.BattleSystem.BuffType Type { get; private set; }
         public float Value { get; private set; }
-        public int Duration { get; private set; } // -1 for permanent
+        public int Duration { get; set; } // -1 for permanent
 
         public Buff(string name, string buffType, float value, int duration = -1)
         {

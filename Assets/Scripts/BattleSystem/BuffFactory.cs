@@ -12,25 +12,25 @@ namespace BattleSystem
     {
         private static readonly Dictionary<int, Func<BuffExtended>> buffCreators = new()
         {
-            { 40001, () => new CompileBuff() },
-            { 40002, () => new SweepBuff() },
-            { 40003, () => new AdBuff() },
-            { 40004, () => new OverclockBuff() },
-            { 40005, () => new TriangleSyncBuff() },
-            { 40006, () => new JunkBundleBuff() },
-            { 40007, () => new BlueScreenBuff() },
-            { 40008, () => new BuzzerBuff() },
-            { 40009, () => new NetworkDelayBuff() },
-            { 40010, () => new CoolingBuff() },
-            { 40011, () => new FirmwareUpdateBuff() },
-            { 40012, () => new HardwareDamageBuff() },
-            { 40013, () => new ReinforceBuff() },
-            { 40014, () => new StandbyModeBuff() },
-            { 40015, () => new WorkModeBuff() },
-            { 40016, () => new PerformanceModeBuff() },
-            { 40017, () => new DataBackupBuff() },
-            { 40018, () => new VirusInfectionBuff() },
-            { 40019, () => new SystemRestartBuff() }
+            { 40001, () => new CompileBuff() },              // 编译：下回合开始额外抽X张牌（最多4张）
+            { 40002, () => new SweepBuff() },                // 扫盘：造成伤害减少25%
+            { 40003, () => new AdBuff() },                   // 广告：受到伤害增加50%
+            { 40004, () => new OverclockBuff() },            // 超频：每10层+1伤害（永久）
+            { 40005, () => new TriangleSyncBuff() },         // 三角同调：下回合开始加入同调素材
+            { 40006, () => new JunkBundleBuff() },           // 清机全家桶：下回合开始加入2张广告弹窗
+            { 40007, () => new HackBuff() },                 // 骇入：下回合开始第一个行动块X变为-1
+            { 40008, () => new GarbledBuff() },              // 乱码：每张牌运算时间随机化（永久）
+            { 40009, () => new FarmWallBuff() },             // 农垒：回合结束护盾不清零（永久）
+            { 40010, () => new SurfInspectorBuff() },        // 冲浪检察官：每回合最多使用2张卡牌（永久）
+            { 40011, () => new CalmBallBuff() },             // 冷静球：受到伤害减半
+            { 40012, () => new RageBallBuff() },             // 愤怒球：造成伤害翻倍，受到伤害翻倍
+            { 40013, () => new ThunderBallBuff() },          // 雷电球：回合结束对玩家造成7点伤害
+            { 40014, () => new NormalStateBuff() },          // 正常状态：BOSS状态切换判定（永久）
+            { 40015, () => new WeakenedStateBuff() },        // 弱化状态：BOSS弱化（永久）
+            { 40016, () => new EnhancedStateBuff() },        // 强化状态：BOSS强化（永久）
+            { 40017, () => new DataBackupBuff() },           // 数据备份：每回合恢复2点生命值
+            { 40018, () => new SecurityGroupBuff() },        // 安全组：获得护盾值*2
+            { 40019, () => new FirewallBuff() }              // 防火墙：下回合开始获得X点护盾
         };
 
         /// <summary>

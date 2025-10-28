@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using BattleSystem;
 using UnityEngine;
 
 namespace CardCore.BattleSystem
@@ -164,21 +165,6 @@ namespace CardCore.BattleSystem
             }
         }
 
-        /// <summary>
-        /// 检查是否可以行动（用于【系统重启】等BUFF）
-        /// </summary>
-        public bool CanAct()
-        {
-            foreach (var buff in buffs.OfType<BuffExtended>())
-            {
-                if (buff is SystemRestartBuff restartBuff && restartBuff.CannotAct())
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
-
         public void UpdateBuffs()
         {
             buffs.ForEach(b => b.Update());
@@ -219,6 +205,20 @@ namespace CardCore.BattleSystem
                         foreach (var buff in buffs.OfType<BuffExtended>())
                         {
                             buff.OnTurnEnd();
+                        }
+                        
+                        // 回合结束时清零护盾（除非有【农垒】BUFF）
+                        if (!HasBuffById(40009)) // 40009 是【农垒】的ID
+                        {
+                            if (Shield > 0)
+                            {
+                                Debug.Log($"[Unit] {Name} 回合结束：护盾清零 ({Shield} → 0)");
+                                Shield = 0;
+                            }
+                        }
+                        else
+                        {
+                            Debug.Log($"[Unit] {Name} 有【农垒】BUFF：护盾保留 (Shield: {Shield})");
                         }
                         break;
                     }

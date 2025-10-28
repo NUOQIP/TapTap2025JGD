@@ -100,6 +100,8 @@ InitTestScene*.unity*
 
 .idea
 .vsconfig
+*.md
+*.md.meta
 
 /Assets/Scripts/Temp
 /Assets/Scripts/Temp.meta
