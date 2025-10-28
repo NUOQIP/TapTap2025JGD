@@ -5,6 +5,8 @@ using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
 using CardCore.CardSystem;
+using CardCore.Shop;
+using CardCore.Inventory;
 
 namespace CardCore.UI
 {
