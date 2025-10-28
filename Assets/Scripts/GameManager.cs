@@ -77,6 +77,50 @@ namespace CardCore
         }
 
         /// <summary>
+        /// 修改玩家当前生命（在战斗中时生效；非战斗时仅记录日志）
+        /// 正值为治疗，负值为伤害
+        /// </summary>
+        public void ModifyPlayerHp(int delta)
+        {
+            if (battleSystem != null)
+            {
+                if (delta >= 0)
+                {
+                    int healed = battleSystem.Player.Heal(delta);
+                    Log($"Event: Player healed {healed}, now {battleSystem.Player.Hp}/{battleSystem.Player.MaxHp}");
+                }
+                else
+                {
+                    int dealt = battleSystem.Player.TakeDamage(-delta);
+                    Log($"Event: Player took {dealt} damage, now {battleSystem.Player.Hp}/{battleSystem.Player.MaxHp}");
+                }
+                // 同步UI
+                if (playerUnitView != null) playerUnitView.UpdateUI();
+                if (battleUI != null) battleUI.UpdateUI();
+            }
+            else
+            {
+                Log($"Event: ModifyPlayerHp({delta}) queued outside battle (no persistent HP, effect logged only)");
+            }
+        }
+
+        /// <summary>
+        /// 修改玩家最大生命（在下一场战斗生效；若当前在战斗中，仅记录提示）
+        /// </summary>
+        public void ModifyPlayerMaxHp(int delta)
+        {
+            playerMaxHp = Mathf.Max(1, playerMaxHp + delta);
+            if (delta != 0)
+            {
+                Log($"Event: Player MaxHP {(delta > 0 ? "+" : "")}{delta} -> {playerMaxHp} (applies on next battle)");
+            }
+            if (battleSystem != null)
+            {
+                Log("Note: Current battle MaxHP remains unchanged.");
+            }
+        }
+
+        /// <summary>
         /// 开始新战斗
         /// </summary>
         public void StartNewBattle()

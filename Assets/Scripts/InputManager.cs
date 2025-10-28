@@ -17,6 +17,7 @@ namespace CardCore.Input
         [SerializeField] private KeyCode inventoryKey = KeyCode.Tab;
         [SerializeField] private KeyCode pauseKey = KeyCode.Escape;
         [SerializeField] private KeyCode endTurnKey = KeyCode.Space;
+    [SerializeField] private KeyCode mapKey = KeyCode.M;
 
         // 事件：背包开关
         public static event Action OnInventoryToggle;
@@ -26,6 +27,9 @@ namespace CardCore.Input
         
         // 事件：结束回合
         public static event Action OnEndTurn;
+        
+    // 事件：关卡地图开关
+    public static event Action OnMapToggle;
 
         private void Awake()
         {
@@ -59,6 +63,12 @@ namespace CardCore.Input
             {
                 OnEndTurn?.Invoke();
             }
+
+            // 检测关卡地图键
+            if (UnityEngine.Input.GetKeyDown(mapKey))
+            {
+                OnMapToggle?.Invoke();
+            }
         }
 
         /// <summary>
@@ -89,13 +99,23 @@ namespace CardCore.Input
         }
 
         /// <summary>
+        /// 设置关卡地图键
+        /// </summary>
+        public void SetMapKey(KeyCode key)
+        {
+            mapKey = key;
+            Debug.Log($"Map key changed to: {key}");
+        }
+
+        /// <summary>
         /// 获取当前配置的快捷键信息
         /// </summary>
         public string GetKeyBindings()
         {
             return $"背包: {inventoryKey}\n" +
                    $"暂停: {pauseKey}\n" +
-                   $"结束回合: {endTurnKey}";
+             $"结束回合: {endTurnKey}\n" +
+             $"地图: {mapKey}";
         }
     }
 }
