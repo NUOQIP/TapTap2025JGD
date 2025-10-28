@@ -1,11 +1,15 @@
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.EventSystems;
-using TMPro;
+using CardCore;
 using CardCore.CardSystem;
-using DG.Tweening;  // DOTween命名空间
+using CardCore.UI;
+using DG.Tweening;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
-namespace CardCore.UI
+// DOTween命名空间
+
+namespace UI
 {
     /// <summary>
     /// 卡牌视图 - 卡牌的可视化表示，支持拖拽和交互（使用DOTween动画）
@@ -108,7 +112,7 @@ namespace CardCore.UI
             if (gameManager != null && gameManager.PlayerTimelineView != null)
             {
                 cachedPlayerTimeline = gameManager.PlayerTimelineView;
-                Debug.Log($"[CardView] ✅ 通过GameManager成功缓存PlayerTimelineView");
+                Debug.Log($"[CardView] 通过GameManager成功缓存PlayerTimelineView");
                 return;
             }
             
@@ -122,7 +126,7 @@ namespace CardCore.UI
                 if (timeline.Type == TimelineType.Player)
                 {
                     cachedPlayerTimeline = timeline;
-                    Debug.Log($"[CardView] ✅ 直接找到PlayerTimelineView: {timeline.name}");
+                    Debug.Log($"[CardView] 直接找到PlayerTimelineView: {timeline.name}");
                     return;
                 }
             }
@@ -143,12 +147,12 @@ namespace CardCore.UI
                 cachedPlayerTimeline = playerTimelineObj.GetComponent<TimelineView>();
                 if (cachedPlayerTimeline != null)
                 {
-                    Debug.Log($"[CardView] ✅ 通过名字找到PlayerTimelineView: {playerTimelineObj.name}");
+                    Debug.Log($"[CardView] 通过名字找到PlayerTimelineView: {playerTimelineObj.name}");
                     return;
                 }
             }
             
-            Debug.LogError("[CardView] ❌ 所有方法都未能找到PlayerTimelineView！请检查场景设置。");
+            Debug.LogError("[CardView] 所有方法都未能找到PlayerTimelineView！请检查场景设置。");
         }
         
         /// <summary>
@@ -300,7 +304,7 @@ namespace CardCore.UI
                     if (!isNearTimeline)
                     {
                         isNearTimeline = true;
-                        Debug.Log($"[CardView] ✅ 进入吸附！槽位: {closestSlot}, 距离: {minDistance:F1}");
+                        Debug.Log($"[CardView] 进入吸附！槽位: {closestSlot}, 距离: {minDistance:F1}");
                         
                         // 只触发一次缩放动画
                         AnimateScale(originalScale * timelineSnapScale, 0.2f);
@@ -329,7 +333,7 @@ namespace CardCore.UI
                     {
                         isNearTimeline = false;
                         hoveredTimeSlot = -1;
-                        Debug.Log($"[CardView] ❌ 离开吸附！距离: {minDistance:F1}");
+                        Debug.Log($"[CardView] 离开吸附！距离: {minDistance:F1}");
                         
                         // 只触发一次恢复动画
                         AnimateScale(originalScale * dragScale, 0.15f);

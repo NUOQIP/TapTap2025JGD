@@ -4,6 +4,7 @@ using UnityEngine.EventSystems;
 using TMPro;
 using System.Collections.Generic;
 using CardCore.BattleSystem;
+using UI;
 
 namespace CardCore.UI
 {

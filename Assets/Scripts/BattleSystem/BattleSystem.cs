@@ -43,6 +43,10 @@ namespace CardCore.BattleSystem
             State = BattleState.NotStarted;
             TimelineLength = timelineLength;
             MaxTurns = maxTurns;
+            
+            // 立即初始化Timeline，避免其他组件获取时为null
+            PlayerTimeline = new Timeline(TimelineLength, enemy);
+            EnemyTimeline = new Timeline(TimelineLength, player);
         }
 
         [System.Obsolete("Use PlayerTimeline or EnemyTimeline instead")]

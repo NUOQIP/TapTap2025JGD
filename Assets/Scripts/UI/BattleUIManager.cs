@@ -4,6 +4,7 @@ using TMPro;
 using System.Collections.Generic;
 using CardCore.BattleSystem;
 using CardCore.CardSystem;
+using UI;
 
 namespace CardCore.UI
 {
@@ -105,16 +106,26 @@ namespace CardCore.UI
             }
         }
 
+        // 播放键执行方法
         private void OnEndTurnClicked()
         {
             if (battleSystem != null && !battleSystem.IsGameOver)
             {
-                Log("玩家结束回合");
-                // 触发回合结束事件，由GameManager处理
+                // 调用时间轴步进时间
                 var gameManager = FindObjectOfType<GameManager>();
-                if (gameManager != null)
+                // 检查时间是否结束回合
+                var currentTime = gameManager.BattleSystem.CurrentTimeline.CurrentTime;
+                if (currentTime > 9)
                 {
-                    gameManager.OnPlayerEndTurn();
+                    // 进入下一回合
+                    gameManager.BattleSystem.EndTurn();
+                    UpdateUI();
+                    Log("回合结束，进入下一回合");
+                }
+                else
+                {
+                    gameManager.BattleSystem.CurrentTimeline.AdvanceTimeline();
+                    Debug.Log("当前时间: "+currentTime);
                 }
             }
         }

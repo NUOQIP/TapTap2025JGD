@@ -9822,6 +9822,7 @@ GameObject:
   - component: {fileID: 2055717001}
   - component: {fileID: 2055717003}
   - component: {fileID: 2055717002}
+  - component: {fileID: 2055717004}
   m_Layer: 0
   m_Name: CurrentTimePointer
   m_TagString: Untagged
@@ -9886,6 +9887,24 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2055717000}
   m_CullTransparentMesh: 1
+--- !u!114 &2055717004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2055717000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08c819aee9b645c79a33c3b9a28617d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  pointerTransform: {fileID: 2055717001}
+  targetTimelineView: {fileID: 471406820}
+  checkInterval: 10
+  moveDuration: 0.5
+  moveEase: 6
+  offsetFromSlot: {x: 0, y: 50}
 --- !u!1 &2069550594
 GameObject:
   m_ObjectHideFlags: 0
