@@ -26,7 +26,8 @@ namespace CardCore.UI
         [Header("Timeline Drag Settings")]
         [SerializeField] private float timelineSnapScale = 0.7f;  // 吸附到时间轴时的缩放比例
         [SerializeField] private float timelineSnapDistance = 200f;  // 吸附距离阈值
-        [SerializeField] private float snapStrength = 0.5f;  // 吸附强度 (0-1)
+        [SerializeField] private float snapStrength = 0.8f;  // 吸附强度 (0-1) - 提高让吸附更快
+        [SerializeField] private float positionSmoothSpeed = 20f;  // 位置平滑速度
         
         [Header("Animation Settings (DOTween)")]
         [SerializeField] private float scaleDuration = 0.2f;  // 缩放动画时长
@@ -235,8 +236,11 @@ namespace CardCore.UI
                 CacheTimelineReference();
             }
             
-            // 简单放大，不要淡出和弹跳
-            AnimateScale(originalScale * dragScale);
+            // ⭐ 杀死所有现有动画，避免冲突
+            KillAllTweens();
+            
+            // ⭐ 快速放大，使用更短的时间
+            AnimateScale(originalScale * dragScale, 0.15f);
         }
 
         public void OnDrag(PointerEventData eventData)
@@ -247,14 +251,15 @@ namespace CardCore.UI
             Vector3 mouseDelta = (Vector3)eventData.position - lastMousePosition;
             lastMousePosition = eventData.position;
             
-            // 先设置基础位置为鼠标位置
+            // 目标位置和旋转
             Vector3 targetPosition = eventData.position;
             float targetRotation = 0f;
+            Vector3 targetScale = originalScale * dragScale;  // 默认拖拽大小
             
             // 根据鼠标移动方向添加旋转效果
             if (enableDragRotation && mouseDelta.magnitude > 0.1f)
             {
-                targetRotation = Mathf.Clamp(mouseDelta.x * 0.5f, -rotationAmount, rotationAmount);
+                targetRotation = Mathf.Clamp(mouseDelta.x * 0.3f, -rotationAmount, rotationAmount);
             }
             
             // 确保有时间轴引用
@@ -266,12 +271,6 @@ namespace CardCore.UI
             // 检测时间轴吸附
             if (cachedPlayerTimeline != null && cachedPlayerTimeline.TimeSlots != null && cachedPlayerTimeline.TimeSlots.Count > 0)
             {
-                // 每60帧输出一次调试信息
-                if (Time.frameCount % 60 == 0)
-                {
-                    Debug.Log($"[CardView] 🔍 检测吸附 - TimeSlots数量: {cachedPlayerTimeline.TimeSlots.Count}");
-                }
-                
                 // 查找最近的时间槽
                 int closestSlot = -1;
                 float minDistance = float.MaxValue;
@@ -292,78 +291,71 @@ namespace CardCore.UI
                     }
                 }
                 
-                // 每60帧输出距离信息
-                if (Time.frameCount % 60 == 0 && closestSlot >= 0)
-                {
-                    Debug.Log($"[CardView] 📏 最近槽位: {closestSlot}, 距离: {minDistance:F1}像素, 阈值: {timelineSnapDistance}");
-                }
-                
                 // 判断是否在吸附范围内
                 bool shouldSnap = minDistance <= timelineSnapDistance;
                 
                 if (shouldSnap)
                 {
-                    // 进入吸附状态
+                    // ⭐ 进入吸附状态 - 只在状态改变时触发动画
                     if (!isNearTimeline)
                     {
                         isNearTimeline = true;
                         Debug.Log($"[CardView] ✅ 进入吸附！槽位: {closestSlot}, 距离: {minDistance:F1}");
                         
-                        // DOTween动画：缩小 + 震动反馈
-                        AnimateScale(originalScale * timelineSnapScale);
-                        
-                        // 震动反馈（小幅震动）
-                        transform.DOPunchPosition(Vector3.up * 5f, 0.2f, 5, 0.5f);
-                        
-                        // 重置旋转
-                        AnimateRotation(0f, 0.1f);
+                        // 只触发一次缩放动画
+                        AnimateScale(originalScale * timelineSnapScale, 0.2f);
                     }
                     
+                    // ⭐ 槽位切换 - 减少反馈动画
                     if (hoveredTimeSlot != closestSlot)
                     {
                         hoveredTimeSlot = closestSlot;
-                        Debug.Log($"[CardView] 🎯 悬停槽位: {closestSlot}");
-                        
-                        // 槽位切换时的小反馈
-                        transform.DOPunchScale(Vector3.one * 0.05f, 0.15f, 3, 0.3f);
+                        // 移除Punch动画，避免卡顿
                     }
                     
-                    // 平滑吸附到目标位置（缓缓移动，不是瞬间跳转）
-                    targetPosition = Vector3.Lerp(rectTransform.position, closestSlotPosition, snapStrength * 0.3f);
+                    // ⭐ 平滑吸附到目标位置（使用更快的插值）
+                    targetPosition = Vector3.Lerp(
+                        rectTransform.position, 
+                        closestSlotPosition, 
+                        Time.deltaTime * positionSmoothSpeed  // 基于时间的平滑
+                    );
                     targetRotation = 0f;  // 吸附时不旋转
+                    targetScale = originalScale * timelineSnapScale;  // 保持缩小状态
                 }
                 else
                 {
-                    // 离开吸附状态
+                    // ⭐ 离开吸附状态 - 只在状态改变时触发动画
                     if (isNearTimeline)
                     {
                         isNearTimeline = false;
                         hoveredTimeSlot = -1;
                         Debug.Log($"[CardView] ❌ 离开吸附！距离: {minDistance:F1}");
                         
-                        // DOTween动画：恢复拖拽大小
-                        AnimateScale(originalScale * dragScale);
+                        // 只触发一次恢复动画
+                        AnimateScale(originalScale * dragScale, 0.15f);
                     }
                 }
             }
-            else
-            {
-                // 没有时间轴或时间槽
-                if (Time.frameCount % 120 == 0)
-                {
-                    Debug.LogWarning($"[CardView] ⚠️ 无可用TimeSlots - Timeline: {cachedPlayerTimeline != null}, Slots: {cachedPlayerTimeline?.TimeSlots?.Count ?? 0}");
-                }
-            }
             
-            // 设置位置（直接设置，不用动画，保持跟手）
+            // ⭐ 直接设置位置，跟随鼠标（不用Lerp，保证跟手）
             rectTransform.position = targetPosition;
             
-            // 应用旋转（平滑过渡）
+            // ⭐ 平滑应用缩放（不用动画，直接Lerp更新）
+            if (!isNearTimeline || Vector3.Distance(transform.localScale, targetScale) > 0.01f)
+            {
+                transform.localScale = Vector3.Lerp(
+                    transform.localScale, 
+                    targetScale, 
+                    Time.deltaTime * 15f  // 快速但平滑的缩放
+                );
+            }
+            
+            // ⭐ 平滑应用旋转
             if (enableDragRotation)
             {
                 float currentZ = transform.eulerAngles.z;
                 if (currentZ > 180) currentZ -= 360;
-                float newZ = Mathf.Lerp(currentZ, targetRotation, 0.2f);
+                float newZ = Mathf.Lerp(currentZ, targetRotation, Time.deltaTime * 10f);
                 transform.rotation = Quaternion.Euler(0, 0, newZ);
             }
         }
@@ -379,9 +371,12 @@ namespace CardCore.UI
             isNearTimeline = false;
             hoveredTimeSlot = -1;
             
-            // 恢复缩放和旋转（不需要透明度动画）
-            AnimateScale(originalScale);
-            AnimateRotation(0f, 0.15f);  // 恢复旋转
+            // ⭐ 立即杀死拖拽过程中的所有动画
+            KillAllTweens();
+            
+            // ⭐ 快速恢复缩放和旋转
+            AnimateScale(originalScale, 0.2f);
+            AnimateRotation(0f, 0.15f);
             
             // 使用缓存的时间轴引用
             TimelineView timeline = cachedPlayerTimeline;
@@ -412,16 +407,93 @@ namespace CardCore.UI
                     Debug.Log($"[CardView] 卡牌原本在时间轴上，从槽位 {timeSlotIndex} 移动到 {timeSlot}");
                     if (timeSlot != timeSlotIndex)
                     {
-                        // 移动到新时间槽（不返回手牌）
-                        Debug.Log($"[CardView] 移动到新时间槽: {timeSlot}");
-                        timeline.RemoveCardFromSlot(timeSlotIndex);
+                        // ⚠️ 移动到新时间槽（需要先检查目标是否可用，再移除原位置）
+                        Debug.Log($"[CardView] 尝试移动到新时间槽: {timeSlot}");
+                        
                         var gameManager = FindObjectOfType<GameManager>();
                         if (gameManager != null)
                         {
-                            // 从旧时间槽移除，但不返回手牌
-                            gameManager.BattleSystem.RemoveCardFromTimeline(timeSlotIndex, true);
+                            // ⭐ 1. 先检查目标位置是否可以放置（不实际放置）
+                            int executionTime = card.GetExecSpellCount();
+                            bool canMove = true;
+                            
+                            // UI层预检查
+                            if (gameManager.PlayerTimelineView != null)
+                            {
+                                for (int i = timeSlot; i < timeSlot + executionTime && i < gameManager.PlayerTimelineView.TimeSlots.Count; i++)
+                                {
+                                    var slot = gameManager.PlayerTimelineView.GetTimeSlot(i);
+                                    // 跳过自己当前占用的槽位
+                                    bool isOwnSlot = (i >= timeSlotIndex && i < timeSlotIndex + executionTime);
+                                    
+                                    if (!isOwnSlot && slot != null && slot.IsOccupied)
+                                    {
+                                        Debug.LogWarning($"[CardView] ⚠️ 移动失败: 目标槽位 {i} 已被其他卡牌占用！");
+                                        canMove = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            
+                            if (canMove)
+                            {
+                                // ⭐ 2. 可以移动，先从原位置移除
+                                int oldSlotIndex = timeSlotIndex;
+                                
+                                // ⭐⭐ 先从核心API移除
+                                bool coreRemoved = gameManager.BattleSystem.CurrentTimeline.RemoveFromTimeline(card);
+                                
+                                if (coreRemoved)
+                                {
+                                    Debug.Log($"[CardView] ✅ 从核心API移除成功");
+                                    
+                                    // 从UI移除
+                                    timeline.RemoveCardFromSlot(oldSlotIndex);
+                                    
+                                    // ⭐ 3. 尝试放置到新位置（这会调用核心API）
+                                    bool placed = OnCardPlayedToTimeline(timeSlot);
+                                    
+                                    if (!placed)
+                                    {
+                                        // ⭐⭐ 如果放置失败，需要恢复到原位置！
+                                        Debug.LogError($"[CardView] ❌ 放置到新槽位 {timeSlot} 失败！尝试恢复到原槽位 {oldSlotIndex}");
+                                        
+                                        // 重新添加到核心API
+                                        bool restored = gameManager.BattleSystem.CurrentTimeline.AddCardToTimeline(card, oldSlotIndex);
+                                        
+                                        if (restored)
+                                        {
+                                            Debug.Log($"[CardView] ✅ 成功恢复到原槽位 {oldSlotIndex}");
+                                            // 恢复UI
+                                            timeline.AttachCardToSlot(oldSlotIndex, this);
+                                            timeSlotIndex = oldSlotIndex;  // 确保索引正确
+                                        }
+                                        else
+                                        {
+                                            Debug.LogError($"[CardView] ❌❌ 无法恢复到原槽位！卡牌状态异常！");
+                                            // 最坏情况：返回手牌
+                                            timeSlotIndex = -1;
+                                            gameManager.PlayerCardSystem.Hand.Add(card);
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    Debug.LogError($"[CardView] ❌ 从核心API移除失败！恢复原位置");
+                                    // 恢复到原位置
+                                    timeline.AttachCardToSlot(oldSlotIndex, this);
+                                }
+                            }
+                            else
+                            {
+                                // ⭐ 4. 无法移动，播放失败动画并保持在原位置
+                                Debug.LogWarning($"[CardView] ❌ 无法移动到槽位 {timeSlot}，保持在原位置 {timeSlotIndex}");
+                                PlayPlacementFailedAnimation();
+                                
+                                // 恢复到原位置的UI
+                                timeline.AttachCardToSlot(timeSlotIndex, this);
+                            }
                         }
-                        OnCardPlayedToTimeline(timeSlot);
                     }
                     else
                     {
@@ -432,7 +504,7 @@ namespace CardCore.UI
                 }
                 else
                 {
-                    // 从手牌出牌到时间轴
+                    // ⭐ 从手牌出牌到时间轴 - 会调用核心API
                     Debug.Log($"[CardView] 从手牌出牌到时间轴: {timeSlot}");
                     OnCardPlayedToTimeline(timeSlot);
                 }
@@ -442,15 +514,15 @@ namespace CardCore.UI
                 // 拖拽到非时间轴区域
                 if (timeSlotIndex >= 0)
                 {
-                    // 如果卡牌在时间轴上，取下卡牌返回手牌
+                    // ⭐ 如果卡牌在时间轴上，取下卡牌返回手牌
                     var gameManager = FindObjectOfType<GameManager>();
                     var battleUI = FindObjectOfType<BattleUIManager>();
                     
                     if (gameManager != null && battleUI != null)
                     {
-                        Debug.Log($"[CardView] 📤 从时间轴取下卡牌: {card.CardName}，槽位: {timeSlotIndex}");
+                        Debug.Log($"[CardView] 📤 从时间轴取下卡牌: {card.CardName} (ID: {card.CardId})，槽位: {timeSlotIndex}");
                         
-                        // 使用核心API从时间轴移除
+                        // ⭐⭐ 使用核心API从时间轴移除
                         bool removed = gameManager.BattleSystem.CurrentTimeline.RemoveFromTimeline(card);
                         
                         if (removed)
@@ -463,7 +535,7 @@ namespace CardCore.UI
                                 // 动画完成后的回调
                                 Debug.Log($"[CardView] 🎬 移除动画完成，更新UI");
                                 
-                                // 将卡牌返回手牌列表
+                                // ⭐ 将卡牌返回手牌列表
                                 gameManager.PlayerCardSystem.Hand.Add(card);
                                 
                                 // UI更新 - 更新玩家时间轴
@@ -534,22 +606,68 @@ namespace CardCore.UI
             }
         }
 
-        private void OnCardPlayedToTimeline(int timeSlot)
+        private bool OnCardPlayedToTimeline(int timeSlot)
         {
             var gameManager = FindObjectOfType<GameManager>();
             
             if (gameManager == null || card == null)
             {
                 Debug.LogError("[CardView] GameManager或Card为空！");
-                return;
+                return false;
             }
             
-            // 使用核心API检查是否可以放置
+            Debug.Log($"[CardView] 🎯 准备放置卡牌: {card.CardName} (ID: {card.CardId})，目标槽位: {timeSlot}");
+            Debug.Log($"[CardView] Card对象引用: {card.GetHashCode()}");
+            
+            // 📊 显示卡牌的执行时间
+            int executionTime = card.GetExecSpellCount();
+            Debug.Log($"[CardView] 卡牌执行时间: {executionTime}，将占用槽位: {timeSlot} 到 {timeSlot + executionTime - 1}");
+            
+            // ⭐ 1. 先检查UI层是否有槽位被占用
+            if (gameManager.PlayerTimelineView != null)
+            {
+                bool hasOccupiedSlot = false;
+                
+                Debug.Log($"[CardView] 🔍 UI层预检查: 检查槽位 {timeSlot} 到 {timeSlot + executionTime - 1}");
+                
+                for (int i = timeSlot; i < timeSlot + executionTime && i < gameManager.PlayerTimelineView.TimeSlots.Count; i++)
+                {
+                    var slot = gameManager.PlayerTimelineView.GetTimeSlot(i);
+                    Debug.Log($"[CardView]   - 槽位 {i}: IsOccupied={slot?.IsOccupied ?? false}, HasCard={slot?.HasCard ?? false}");
+                    
+                    if (slot != null && slot.IsOccupied)
+                    {
+                        Debug.LogWarning($"[CardView] ⚠️ UI层检测: 时间槽 {i} 已被占用！");
+                        hasOccupiedSlot = true;
+                        break;
+                    }
+                }
+                
+                if (hasOccupiedSlot)
+                {
+                    Debug.LogWarning($"[CardView] ❌ 放置失败: 目标槽位已被占用（UI层检查）");
+                    PlayPlacementFailedAnimation();
+                    
+                    // 返回原位置
+                    var returnSequence = DOTween.Sequence();
+                    returnSequence.AppendInterval(0.3f);
+                    returnSequence.Append(transform.DOMove(originalPosition, 0.3f).SetEase(Ease.OutBack));
+                    returnSequence.Join(transform.DOScale(originalScale, 0.3f));
+                    returnSequence.OnComplete(() =>
+                    {
+                        transform.SetParent(originalParent, true);
+                        canvasGroup.blocksRaycasts = true;
+                    });
+                    return false;  // ⭐ 返回false表示失败
+                }
+            }
+            
+            // ⭐ 2. 使用核心API检查是否可以放置
             bool canPlace = gameManager.BattleSystem.CurrentTimeline.AddCardToTimeline(card, timeSlot);
             
             if (canPlace)
             {
-                Debug.Log($"[CardView] ✅ 卡牌 {card.CardName} 成功放置到时间槽 {timeSlot}");
+                Debug.Log($"[CardView] ✅ 卡牌 {card.CardName} 成功放置到时间槽 {timeSlot}（核心API已同步）");
                 
                 // 从手牌移除
                 gameManager.PlayerCardSystem.Hand.Remove(card);
@@ -569,7 +687,7 @@ namespace CardCore.UI
                 // 3. 完成后更新UI
                 placementSequence.OnComplete(() =>
                 {
-                    // UI更新 - 玩家时间轴（这会将卡牌移动到槽位并缩小）
+                    // ⭐ UI更新 - 玩家时间轴（这会将卡牌移动到槽位、缩小、并标记槽位占用）
                     if (gameManager.PlayerTimelineView != null)
                     {
                         gameManager.PlayerTimelineView.AttachCardToSlot(timeSlot, this);
@@ -593,10 +711,12 @@ namespace CardCore.UI
                         battleUI.Log($"放置卡牌: {card.CardName} 到时间 {timeSlot}");
                     }
                 });
+                
+                return true;  // ⭐ 返回true表示成功
             }
             else
             {
-                Debug.LogWarning($"[CardView] ❌ 卡牌 {card.CardName} 无法放置到时间槽 {timeSlot}（位置被占用或超出范围）");
+                Debug.LogWarning($"[CardView] ❌ 卡牌 {card.CardName} 无法放置到时间槽 {timeSlot}（核心API拒绝：位置被占用或超出范围）");
                 
                 // 播放失败动画
                 PlayPlacementFailedAnimation();
@@ -611,6 +731,8 @@ namespace CardCore.UI
                     transform.SetParent(originalParent, true);
                     canvasGroup.blocksRaycasts = true;
                 });
+                
+                return false;  // ⭐ 返回false表示失败
             }
         }
         

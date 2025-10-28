@@ -145,25 +145,59 @@ namespace CardCore.CardSystem
             return true;
         }
 
-        public int GetExecSpellCount() => GetExecSpellList().Count;
+        public int GetExecSpellCount()
+        {
+            int count = GetExecSpellList().Count;
+            Debug.Log($"[Card-{CardName}] GetExecSpellCount() = {count}");
+            return count;
+        }
 
         public List<Spell> GetExecSpellList()
         {
             var execSpellList = new List<Spell>();
             var visitedSpellIds = new HashSet<int>();
 
+            Debug.Log($"[Card-{CardName}] GetExecSpellList() - BackpackExec路径数: {BackpackExec?.Count ?? 0}");
+            
+            if (BackpackExec == null || BackpackExec.Count == 0)
+            {
+                Debug.LogWarning($"[Card-{CardName}] ⚠️ BackpackExec为空或没有路径！");
+                return execSpellList;
+            }
+
             foreach (var position in BackpackExec)
             {
+                Debug.Log($"[Card-{CardName}]   - 检查位置: ({position.x}, {position.y})");
+                
                 if (position.x >= 0 && position.x < backpackContentId.GetLength(0) && position.y >= 0 && position.y < backpackContentId.GetLength(1))
                 {
                     int spellId = backpackContentId[position.x, position.y];
-                    if (spellId >= 0 && !visitedSpellIds.Contains(spellId) && backpackContent[spellId].Spell.IsTrigger)
+                    Debug.Log($"[Card-{CardName}]     SpellId: {spellId}");
+                    
+                    if (spellId >= 0 && !visitedSpellIds.Contains(spellId))
                     {
-                        visitedSpellIds.Add(spellId);
-                        execSpellList.Add(backpackContent[spellId].Spell);
+                        var spell = backpackContent[spellId].Spell;
+                        Debug.Log($"[Card-{CardName}]     Spell: {spell.Name}, IsTrigger: {spell.IsTrigger}");
+                        
+                        if (spell.IsTrigger)
+                        {
+                            visitedSpellIds.Add(spellId);
+                            execSpellList.Add(spell);
+                            Debug.Log($"[Card-{CardName}]     ✅ 添加到执行列表");
+                        }
+                        else
+                        {
+                            Debug.Log($"[Card-{CardName}]     ❌ 非触发类法术，跳过");
+                        }
                     }
                 }
+                else
+                {
+                    Debug.LogWarning($"[Card-{CardName}]     ⚠️ 位置超出背包范围！");
+                }
             }
+            
+            Debug.Log($"[Card-{CardName}] 最终执行列表: {execSpellList.Count} 个触发类法术");
             return execSpellList;
         }
 

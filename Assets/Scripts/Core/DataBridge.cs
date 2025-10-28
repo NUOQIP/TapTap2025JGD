@@ -125,16 +125,39 @@ namespace CardCore.Integration
         }
 
         /// <summary>
-        /// 创建预配置的测试卡牌
+        /// 创建预配置的测试卡牌（带多个触发类法术，用于测试时间轴占用）
         /// </summary>
         public static Card CreateTestCard(int id, string name, int value)
         {
             var card = new Card(id, name, value);
 
-            // 添加一个伤害法术
-            var damageSpell = new Spell(1); // 从 JSON 加载 ID=1 的法术
-            card.AppendSpellLocation(damageSpell, new Vector2Int(2, 1), 0);
-
+            // 📌 添加触发类法术到背包中，形成执行路径
+            // 这样卡牌在时间轴上会占用多个时间槽
+            
+            // 法术1: 火球术 (ID=1, 触发类)
+            var spell1 = new Spell(1);
+            card.AppendSpellLocation(spell1, new Vector2Int(0, 1), 0);
+            
+            // 法术2: 抽牌术 (ID=2, 触发类)
+            var spell2 = new Spell(2);
+            card.AppendSpellLocation(spell2, new Vector2Int(1, 1), 0);
+            
+            // 法术3: 暴击火球 (ID=3, 触发类)
+            var spell3 = new Spell(3);
+            card.AppendSpellLocation(spell3, new Vector2Int(2, 1), 0);
+            
+            // 设置执行路径（按顺序执行这3个法术）
+            card.BackpackExec = new System.Collections.Generic.List<Vector2Int>
+            {
+                new Vector2Int(0, 1),  // 先执行火球术
+                new Vector2Int(1, 1),  // 再执行抽牌术
+                new Vector2Int(2, 1)   // 最后执行暴击火球
+            };
+            
+            Debug.Log($"[DataBridge] 🎴 创建测试卡牌: {name} (ID: {id})");
+            Debug.Log($"[DataBridge]   - 执行路径长度: {card.BackpackExec.Count}");
+            Debug.Log($"[DataBridge]   - 时间槽占用: {card.GetExecSpellCount()} 个");
+            
             return card;
         }
     }

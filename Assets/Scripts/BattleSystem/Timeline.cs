@@ -30,25 +30,69 @@ namespace CardCore.BattleSystem
 
         public bool AddCardToTimeline(Card card, int time)
         {
+            if (card == null)
+            {
+                Debug.LogError("[Timeline] ❌ 尝试添加空卡牌！");
+                return false;
+            }
+            
             int timeDuring = card.GetExecSpellCount();
+            
+            // ⚠️ 如果卡牌没有触发类法术，至少占用1个时间槽
+            if (timeDuring <= 0)
+            {
+                Debug.LogWarning($"[Timeline] ⚠️ 卡牌 {card.CardName} 没有触发类法术（GetExecSpellCount={timeDuring}），设置为占用1个时间槽");
+                timeDuring = 1;
+            }
+            
+            Debug.Log($"[Timeline] 🎯 尝试添加卡牌: {card.CardName} (ID: {card.CardId})");
+            Debug.Log($"[Timeline]   - 起始时间: {time}");
+            Debug.Log($"[Timeline]   - 持续时间: {timeDuring}");
+            Debug.Log($"[Timeline]   - 结束时间: {time + timeDuring}");
+            Debug.Log($"[Timeline]   - 当前队列: {cardQueue.Count} 张卡牌");
 
+            // 📊 显示当前时间轴状态
+            System.Text.StringBuilder timelineState = new System.Text.StringBuilder("[Timeline] 当前时间轴: [");
+            for (int i = 0; i < TimelineLength; i++)
+            {
+                timelineState.Append(timelineQueue[i]);
+                if (i < TimelineLength - 1) timelineState.Append(",");
+            }
+            timelineState.Append("]");
+            Debug.Log(timelineState.ToString());
+
+            // 检查时间范围
             if (time < 0 || time >= TimelineLength || time + timeDuring > TimelineLength)
             {
+                Debug.LogWarning($"[Timeline] ⚠️ 时间范围无效: time={time}, timeDuring={timeDuring}, TimelineLength={TimelineLength}");
                 return false;
             }
 
+            // 检查时间槽是否被占用
             for (int t = time; t < time + timeDuring; t++)
             {
                 if (timelineQueue[t] != 0)
                 {
+                    Debug.LogWarning($"[Timeline] ⚠️ 时间槽 {t} 已被占用（cardIndex={timelineQueue[t]}）");
+                    
+                    // 🔍 显示是哪张卡牌占用了这个槽位
+                    int occupyingCardIndex = timelineQueue[t] - 1;
+                    if (occupyingCardIndex >= 0 && occupyingCardIndex < cardQueue.Count)
+                    {
+                        var occupyingCard = cardQueue[occupyingCardIndex];
+                        Debug.LogWarning($"[Timeline]     占用者: {occupyingCard.Card.CardName} (时间范围: {occupyingCard.StartTime}-{occupyingCard.EndTime})");
+                    }
+                    
                     return false;
                 }
             }
 
+            // 添加到队列
             int cardIndex = cardQueue.Count + 1;
             for (int t = time; t < time + timeDuring; t++)
             {
                 timelineQueue[t] = cardIndex;
+                Debug.Log($"[Timeline]   - 标记时间槽 {t} = {cardIndex}");
             }
 
             cardQueue.Add(new CardQueueItem
@@ -58,28 +102,49 @@ namespace CardCore.BattleSystem
                 EndTime = time + timeDuring
             });
 
+            Debug.Log($"[Timeline] ✅ 成功添加卡牌到时间轴，cardIndex={cardIndex}，当前队列大小={cardQueue.Count}");
             return true;
         }
 
         public bool RemoveFromTimeline(Card card)
         {
+            if (card == null)
+            {
+                Debug.LogError("[Timeline] ❌ 尝试移除空卡牌！");
+                return false;
+            }
+            
+            Debug.Log($"[Timeline] 🔍 尝试移除卡牌: {card.CardName} (ID: {card.CardId})");
+            Debug.Log($"[Timeline] 当前队列中有 {cardQueue.Count} 张卡牌");
+            
             int cardIndexToRemove = -1;
             for (int i = 0; i < cardQueue.Count; i++)
             {
-                if (cardQueue[i].Card == card)
+                var queuedCard = cardQueue[i].Card;
+                Debug.Log($"[Timeline]   - 槽位 {i}: {queuedCard?.CardName ?? "null"} (ID: {queuedCard?.CardId ?? -1})");
+                
+                // ⭐ 使用CardId比较，而不是引用比较
+                if (queuedCard != null && queuedCard.CardId == card.CardId)
                 {
                     cardIndexToRemove = i + 1;
+                    Debug.Log($"[Timeline] ✅ 找到匹配的卡牌，索引: {cardIndexToRemove}");
                     break;
                 }
             }
 
-            if (cardIndexToRemove == -1) return false;
+            if (cardIndexToRemove == -1)
+            {
+                Debug.LogWarning($"[Timeline] ⚠️ 在时间轴队列中找不到卡牌: {card.CardName} (ID: {card.CardId})");
+                return false;
+            }
 
+            // 清除时间轴上的引用
             for (int i = 0; i < timelineQueue.Length; i++)
             {
                 if (timelineQueue[i] == cardIndexToRemove)
                 {
                     timelineQueue[i] = 0;
+                    Debug.Log($"[Timeline] 清除时间槽 {i} 的引用");
                 }
                 else if (timelineQueue[i] > cardIndexToRemove)
                 {
@@ -88,6 +153,7 @@ namespace CardCore.BattleSystem
             }
 
             cardQueue.RemoveAt(cardIndexToRemove - 1);
+            Debug.Log($"[Timeline] ✅ 成功从时间轴移除卡牌: {card.CardName}");
             return true;
         }
 
