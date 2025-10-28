@@ -136,6 +136,32 @@ namespace CardCore.BattleSystem
         public bool PlayerAction(Card card, int time) => PlaceCard("Player", card, time);
         public bool EnemyAction(Card card, int time) => PlaceCard("Enemy", card, time);
 
+        /// <summary>
+        /// 从时间轴移除卡牌
+        /// </summary>
+        public bool RemoveCardFromTimeline(int timeSlot, bool isPlayer)
+        {
+            if (CurrentTimeline == null)
+            {
+                LogMessage("Error: Timeline not initialized.");
+                return false;
+            }
+
+            // 查找该时间槽的卡牌并移除
+            var cardToRemove = CurrentTimeline.GetCardAtTime(timeSlot);
+            if (cardToRemove != null)
+            {
+                bool success = CurrentTimeline.RemoveFromTimeline(cardToRemove);
+                if (success)
+                {
+                    string actorName = isPlayer ? "Player" : "Enemy";
+                    LogMessage($"{actorName} removed card [{cardToRemove.CardName}] from time {timeSlot}");
+                }
+                return success;
+            }
+            return false;
+        }
+
         private void ResetTimeline()
         {
             CurrentTimeline = new Timeline(TimelineLength);

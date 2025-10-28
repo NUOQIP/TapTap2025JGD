@@ -30,6 +30,8 @@ namespace CardCore.UI
         private BattleSystem.BattleSystem battleSystem;
         private CardSystem.CardSystem cardSystem;
 
+        public Transform HandCardContainer => handCardContainer;
+
         public void Initialize(BattleSystem.BattleSystem battle, CardSystem.CardSystem cards)
         {
             battleSystem = battle;
@@ -82,6 +84,8 @@ namespace CardCore.UI
         {
             if (handCardContainer == null || cardViewPrefab == null) return;
             
+            Debug.Log($"[BattleUIManager] UpdateHandCards called. HandCardContainer: {handCardContainer.name}, Card count: {handCards.Count}");
+            
             // 清空现有卡牌
             foreach (Transform child in handCardContainer)
             {
@@ -97,6 +101,7 @@ namespace CardCore.UI
                 {
                     cardView.SetCard(card);
                 }
+                Debug.Log($"[BattleUIManager] Created card UI: {card.CardName} under {handCardContainer.name}");
             }
         }
 

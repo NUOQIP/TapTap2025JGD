@@ -300,6 +300,34 @@ namespace CardCore
         }
 
         /// <summary>
+        /// 玩家从时间轴取下卡牌
+        /// </summary>
+        public void OnPlayerRemoveCardFromTimeline(Card card, int timeSlot)
+        {
+            if (battleSystem == null || playerCardSystem == null) return;
+            
+            // 从时间轴移除卡牌
+            battleSystem.RemoveCardFromTimeline(timeSlot, true);
+            
+            // 将卡牌返回手牌
+            playerCardSystem.Hand.Add(card);
+            
+            Log($"Player removed card from timeline: {card.CardName} at slot {timeSlot}");
+            
+            // 更新UI
+            if (battleUI != null)
+            {
+                battleUI.UpdateHandCards(playerCardSystem.Hand);
+                battleUI.Log($"取下卡牌: {card.CardName} 从时间槽 {timeSlot}");
+            }
+            
+            if (timelineView != null)
+            {
+                timelineView.UpdateUI();
+            }
+        }
+
+        /// <summary>
         /// 玩家结束回合
         /// </summary>
         public void OnPlayerEndTurn()

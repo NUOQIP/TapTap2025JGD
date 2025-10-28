@@ -132,6 +132,20 @@ namespace CardCore.BattleSystem
             return events;
         }
 
+        public Card GetCardAtTime(int time)
+        {
+            if (time < 0 || time >= TimelineLength) return null;
+
+            foreach (var cardInfo in cardQueue)
+            {
+                if (time >= cardInfo.StartTime && time < cardInfo.EndTime)
+                {
+                    return cardInfo.Card;
+                }
+            }
+            return null;
+        }
+
         public List<Card> GetEndingCardsAtTime(int time)
         {
             var endingCards = new List<Card>();

@@ -134,6 +134,7 @@ GameObject:
   - component: {fileID: 34727535}
   - component: {fileID: 34727537}
   - component: {fileID: 34727536}
+  - component: {fileID: 34727538}
   m_Layer: 0
   m_Name: TimeSlot_8
   m_TagString: Untagged
@@ -159,7 +160,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 95.9914}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &34727536
 MonoBehaviour:
@@ -199,6 +200,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 34727534}
   m_CullTransparentMesh: 1
+--- !u!114 &34727538
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 34727534}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2e17ab8e3a368144a2e409b53c31730, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundImage: {fileID: 0}
+  timeText: {fileID: 0}
+  cardContainer: {fileID: 0}
 --- !u!1 &121243310
 GameObject:
   m_ObjectHideFlags: 0
@@ -714,6 +730,7 @@ GameObject:
   - component: {fileID: 152600414}
   - component: {fileID: 152600416}
   - component: {fileID: 152600415}
+  - component: {fileID: 152600417}
   m_Layer: 0
   m_Name: TimeSlot_5
   m_TagString: Untagged
@@ -739,7 +756,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 95.9914}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &152600415
 MonoBehaviour:
@@ -779,6 +796,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 152600413}
   m_CullTransparentMesh: 1
+--- !u!114 &152600417
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 152600413}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2e17ab8e3a368144a2e409b53c31730, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundImage: {fileID: 0}
+  timeText: {fileID: 0}
+  cardContainer: {fileID: 0}
 --- !u!1 &154727707
 GameObject:
   m_ObjectHideFlags: 0
@@ -1029,6 +1061,7 @@ GameObject:
   - component: {fileID: 200931507}
   - component: {fileID: 200931509}
   - component: {fileID: 200931508}
+  - component: {fileID: 200931510}
   m_Layer: 0
   m_Name: TimeSlot_0
   m_TagString: Untagged
@@ -1054,7 +1087,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 95.9914}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &200931508
 MonoBehaviour:
@@ -1094,6 +1127,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 200931506}
   m_CullTransparentMesh: 1
+--- !u!114 &200931510
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 200931506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2e17ab8e3a368144a2e409b53c31730, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundImage: {fileID: 0}
+  timeText: {fileID: 0}
+  cardContainer: {fileID: 0}
 --- !u!1 &214011634
 GameObject:
   m_ObjectHideFlags: 0
@@ -2175,9 +2223,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: af5acf9944199b541a89f63311d0fc99, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxTimeSlots: 10
   timelineContainer: {fileID: 1418153972}
-  timeSlotPrefab: {fileID: 0}
   emptySlotColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   playerSlotColor: {r: 0, g: 0, b: 1, a: 1}
   enemySlotColor: {r: 1, g: 0, b: 0, a: 1}
@@ -2193,6 +2239,7 @@ GameObject:
   - component: {fileID: 509818589}
   - component: {fileID: 509818591}
   - component: {fileID: 509818590}
+  - component: {fileID: 509818592}
   m_Layer: 0
   m_Name: TimeSlot_3
   m_TagString: Untagged
@@ -2218,7 +2265,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 95.9914}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &509818590
 MonoBehaviour:
@@ -2258,6 +2305,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 509818588}
   m_CullTransparentMesh: 1
+--- !u!114 &509818592
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509818588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2e17ab8e3a368144a2e409b53c31730, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundImage: {fileID: 0}
+  timeText: {fileID: 0}
+  cardContainer: {fileID: 0}
 --- !u!1 &535280970
 GameObject:
   m_ObjectHideFlags: 0
@@ -3849,6 +3911,7 @@ GameObject:
   - component: {fileID: 869625710}
   - component: {fileID: 869625712}
   - component: {fileID: 869625711}
+  - component: {fileID: 869625713}
   m_Layer: 0
   m_Name: TimeSlot_2
   m_TagString: Untagged
@@ -3874,7 +3937,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 95.9914}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &869625711
 MonoBehaviour:
@@ -3914,6 +3977,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 869625709}
   m_CullTransparentMesh: 1
+--- !u!114 &869625713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 869625709}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2e17ab8e3a368144a2e409b53c31730, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundImage: {fileID: 0}
+  timeText: {fileID: 0}
+  cardContainer: {fileID: 0}
 --- !u!1 &896077847
 GameObject:
   m_ObjectHideFlags: 0
@@ -4031,6 +4109,7 @@ GameObject:
   - component: {fileID: 974019353}
   - component: {fileID: 974019355}
   - component: {fileID: 974019354}
+  - component: {fileID: 974019356}
   m_Layer: 0
   m_Name: TimeSlot_1
   m_TagString: Untagged
@@ -4056,7 +4135,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 95.9914}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &974019354
 MonoBehaviour:
@@ -4096,6 +4175,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 974019352}
   m_CullTransparentMesh: 1
+--- !u!114 &974019356
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 974019352}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2e17ab8e3a368144a2e409b53c31730, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundImage: {fileID: 0}
+  timeText: {fileID: 0}
+  cardContainer: {fileID: 0}
 --- !u!1 &1016051266
 GameObject:
   m_ObjectHideFlags: 0
@@ -5275,8 +5369,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.1, y: 0.2}
   m_AnchorMax: {x: 0.9, y: 0.8}
-  m_AnchoredPosition: {x: -416, y: 139.9}
-  m_SizeDelta: {x: 0, y: -3.0926}
+  m_AnchoredPosition: {x: 71, y: -14}
+  m_SizeDelta: {x: -28.9304, y: -3.0926}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1418153973
 MonoBehaviour:
@@ -5299,7 +5393,7 @@ MonoBehaviour:
   m_Spacing: 10
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 1
-  m_ChildControlWidth: 0
+  m_ChildControlWidth: 1
   m_ChildControlHeight: 0
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
@@ -5648,6 +5742,7 @@ GameObject:
   - component: {fileID: 1518671539}
   - component: {fileID: 1518671541}
   - component: {fileID: 1518671540}
+  - component: {fileID: 1518671542}
   m_Layer: 0
   m_Name: TimeSlot_7
   m_TagString: Untagged
@@ -5673,7 +5768,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 95.9914}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1518671540
 MonoBehaviour:
@@ -5713,6 +5808,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1518671538}
   m_CullTransparentMesh: 1
+--- !u!114 &1518671542
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1518671538}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2e17ab8e3a368144a2e409b53c31730, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundImage: {fileID: 0}
+  timeText: {fileID: 0}
+  cardContainer: {fileID: 0}
 --- !u!1 &1528891052
 GameObject:
   m_ObjectHideFlags: 0
@@ -6253,6 +6363,7 @@ GameObject:
   - component: {fileID: 1630672643}
   - component: {fileID: 1630672645}
   - component: {fileID: 1630672644}
+  - component: {fileID: 1630672646}
   m_Layer: 0
   m_Name: TimeSlot_6
   m_TagString: Untagged
@@ -6278,7 +6389,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 95.9914}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1630672644
 MonoBehaviour:
@@ -6318,6 +6429,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1630672642}
   m_CullTransparentMesh: 1
+--- !u!114 &1630672646
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1630672642}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2e17ab8e3a368144a2e409b53c31730, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundImage: {fileID: 0}
+  timeText: {fileID: 0}
+  cardContainer: {fileID: 0}
 --- !u!1 &1633088986
 GameObject:
   m_ObjectHideFlags: 0
@@ -7003,6 +7129,7 @@ GameObject:
   - component: {fileID: 1937281171}
   - component: {fileID: 1937281173}
   - component: {fileID: 1937281172}
+  - component: {fileID: 1937281174}
   m_Layer: 0
   m_Name: TimeSlot_9
   m_TagString: Untagged
@@ -7028,7 +7155,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 95.9914}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1937281172
 MonoBehaviour:
@@ -7068,6 +7195,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1937281170}
   m_CullTransparentMesh: 1
+--- !u!114 &1937281174
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1937281170}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2e17ab8e3a368144a2e409b53c31730, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundImage: {fileID: 0}
+  timeText: {fileID: 0}
+  cardContainer: {fileID: 0}
 --- !u!1 &1965163161
 GameObject:
   m_ObjectHideFlags: 0
@@ -7288,6 +7430,7 @@ GameObject:
   - component: {fileID: 2030856811}
   - component: {fileID: 2030856813}
   - component: {fileID: 2030856812}
+  - component: {fileID: 2030856814}
   m_Layer: 0
   m_Name: TimeSlot_4
   m_TagString: Untagged
@@ -7313,7 +7456,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 95.9914}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2030856812
 MonoBehaviour:
@@ -7353,6 +7496,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2030856810}
   m_CullTransparentMesh: 1
+--- !u!114 &2030856814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2030856810}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2e17ab8e3a368144a2e409b53c31730, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundImage: {fileID: 0}
+  timeText: {fileID: 0}
+  cardContainer: {fileID: 0}
 --- !u!1 &2053718051
 GameObject:
   m_ObjectHideFlags: 0
