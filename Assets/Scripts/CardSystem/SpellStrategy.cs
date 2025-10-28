@@ -5,7 +5,7 @@ namespace CardCore.CardSystem
 {
     public interface ISpellStrategy
     {
-        void Execute(Spell spell, BattleSystem.Unit target, Card card);
+        void Execute(Spell spell, BattleSystem.Unit target, Card card, BattleSystem.Unit attacker = null);
     }
 
     /// <summary>
@@ -13,11 +13,23 @@ namespace CardCore.CardSystem
     /// </summary>
     public class DamageSpellStrategy : ISpellStrategy
     {
-        public void Execute(Spell spell, BattleSystem.Unit target, Card card)
+        public void Execute(Spell spell, BattleSystem.Unit target, Card card, BattleSystem.Unit attacker = null)
         {
             if (target == null) return;
             float damage = card.CurrentValue * (spell.CustomData?.crit ?? 1.0f);
-            int actualDamage = target.TakeDamage((int)damage);
+            
+            int actualDamage;
+            if (attacker != null)
+            {
+                // 使用DealDamage方法，应用攻击方的伤害加成
+                actualDamage = attacker.DealDamage(target, (int)damage);
+            }
+            else
+            {
+                // 无攻击者时直接造成伤害
+                actualDamage = target.TakeDamage((int)damage);
+            }
+            
             Debug.Log($"[Damage] Dealt {actualDamage} damage to {target.Name} (HP: {target.Hp}/{target.MaxHp})");
         }
     }
@@ -27,7 +39,7 @@ namespace CardCore.CardSystem
     /// </summary>
     public class DrawSpellStrategy : ISpellStrategy
     {
-        public void Execute(Spell spell, BattleSystem.Unit target, Card card)
+        public void Execute(Spell spell, BattleSystem.Unit target, Card card, BattleSystem.Unit attacker = null)
         {
             int drawAmount = spell.Value + (spell.CustomData?.extra_draw ?? 0);
             
@@ -50,7 +62,7 @@ namespace CardCore.CardSystem
     /// </summary>
     public class DiscardSpellStrategy : ISpellStrategy
     {
-        public void Execute(Spell spell, BattleSystem.Unit target, Card card)
+        public void Execute(Spell spell, BattleSystem.Unit target, Card card, BattleSystem.Unit attacker = null)
         {
             int discardAmount = spell.Value;
             
@@ -82,7 +94,7 @@ namespace CardCore.CardSystem
     /// </summary>
     public class BuffSpellStrategy : ISpellStrategy
     {
-        public void Execute(Spell spell, BattleSystem.Unit target, Card card)
+        public void Execute(Spell spell, BattleSystem.Unit target, Card card, BattleSystem.Unit attacker = null)
         {
             if (target == null) return;
 
@@ -108,7 +120,7 @@ namespace CardCore.CardSystem
     /// </summary>
     public class MutiSpellStrategy : ISpellStrategy
     {
-        public void Execute(Spell spell, BattleSystem.Unit target, Card card)
+        public void Execute(Spell spell, BattleSystem.Unit target, Card card, BattleSystem.Unit attacker = null)
         {
             Debug.Log($"[Multi] Executing multi-effect spell: {spell.Name}");
             
@@ -117,7 +129,14 @@ namespace CardCore.CardSystem
             if (target != null)
             {
                 int damage = card.CurrentValue / 2;
-                target.TakeDamage(damage);
+                if (attacker != null)
+                {
+                    attacker.DealDamage(target, damage);
+                }
+                else
+                {
+                    target.TakeDamage(damage);
+                }
                 Debug.Log($"[Multi] Dealt {damage} damage");
             }
 
@@ -135,7 +154,7 @@ namespace CardCore.CardSystem
     /// </summary>
     public class PassiveSpellStrategy : ISpellStrategy
     {
-        public void Execute(Spell spell, BattleSystem.Unit target, Card card)
+        public void Execute(Spell spell, BattleSystem.Unit target, Card card, BattleSystem.Unit attacker = null)
         {
             // 被动法术通常修改卡牌的当前数值
             int modifier = spell.Value;
@@ -149,7 +168,7 @@ namespace CardCore.CardSystem
     /// </summary>
     public class SpecialSpellStrategy : ISpellStrategy
     {
-        public void Execute(Spell spell, BattleSystem.Unit target, Card card)
+        public void Execute(Spell spell, BattleSystem.Unit target, Card card, BattleSystem.Unit attacker = null)
         {
             Debug.Log($"[Special] Executing special spell: {spell.Name}");
             

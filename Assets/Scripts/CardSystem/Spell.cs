@@ -130,11 +130,11 @@ namespace CardCore.CardSystem
             };
         }
 
-        public void Execute(BattleSystem.Unit target, Card card)
+        public void Execute(BattleSystem.Unit target, Card card, BattleSystem.Unit attacker = null)
         {
             if (strategyMap.TryGetValue(Type, out var strategy))
             {
-                strategy.Execute(this, target, card);
+                strategy.Execute(this, target, card, attacker);
             }
             else
             {
