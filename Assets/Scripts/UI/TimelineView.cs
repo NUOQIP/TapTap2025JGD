@@ -36,6 +36,7 @@ namespace CardCore.UI
         private RectTransform rectTransform;
 
         public TimelineType Type => timelineType;
+        public List<TimeSlotUI> TimeSlots => timeSlots;
 
         private void Awake()
         {
@@ -112,6 +113,16 @@ namespace CardCore.UI
             bool result = RectTransformUtility.RectangleContainsScreenPoint(rectTransform, screenPosition, cam);
             Debug.Log($"[TimelineView-{timelineType}] IsPointerOverTimeline: {result}, Position: {screenPosition}");
             return result;
+        }
+
+        /// <summary>
+        /// 获取指定索引的时间槽UI
+        /// </summary>
+        public TimeSlotUI GetTimeSlot(int index)
+        {
+            if (index < 0 || index >= timeSlots.Count)
+                return null;
+            return timeSlots[index];
         }
 
         public int GetTimeSlotAtPosition(Vector2 screenPosition)
