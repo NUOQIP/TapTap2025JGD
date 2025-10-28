@@ -6970,7 +6970,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -1046, y: -6.4727}
+  m_AnchoredPosition: {x: -1007, y: 308}
   m_SizeDelta: {x: 266.7361, y: 187.0546}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1425896581
@@ -9770,7 +9770,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0.25, y: 1}
-  m_AnchoredPosition: {x: 972, y: 92}
+  m_AnchoredPosition: {x: 940, y: 401.53}
   m_SizeDelta: {x: -154.5262, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2053718053
@@ -9901,10 +9901,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   pointerTransform: {fileID: 2055717001}
   targetTimelineView: {fileID: 471406820}
-  checkInterval: 10
+  checkInterval: 20
   moveDuration: 0.5
   moveEase: 6
-  offsetFromSlot: {x: 0, y: 50}
+  pixelsPerTimeUnit: 109
+  initialPosition: {x: 0, y: 0, z: 0}
 --- !u!1 &2069550594
 GameObject:
   m_ObjectHideFlags: 0

@@ -10,6 +10,9 @@ namespace CardCore.CardSystem
         public int CardId { get; private set; }
         public string CardName { get; private set; }
         public int CurrentValue { get; set; }
+        
+        // 卡牌的使用者（用于BUFF系统）
+        public BattleSystem.Unit Owner { get; set; }
 
         private class BackpackContent
         {
@@ -62,14 +65,14 @@ namespace CardCore.CardSystem
                 if (executedIds.Contains(spell.Id)) continue;
                 
                 executedIds.Add(spell.Id);
-                spell.Execute(target, this);
+                spell.Execute(target, this, Owner);
             }
 
             foreach (var spell in GetExecSpellList())
             {
                 if (spell.IsTrigger)
                 {
-                    spell.Execute(target, this);
+                    spell.Execute(target, this, Owner);
                 }
             }
         }

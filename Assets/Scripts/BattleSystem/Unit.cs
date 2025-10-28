@@ -27,39 +27,89 @@ namespace CardCore.BattleSystem
         {
             if (amount <= 0) return 0;
 
-            // 防御类 Buff 减伤
+            float damage = amount;
+
+            // 应用所有BuffExtended的受伤修改
+            foreach (var buff in buffs.OfType<BuffExtended>())
+            {
+                damage = buff.ModifyIncomingDamage(damage);
+            }
+
+            // 防御类 Buff 减伤（兼容旧系统）
             int defense = Mathf.RoundToInt(buffs.Where(b => b.Type == BuffType.Defense).Sum(b => b.Value));
-            amount = Mathf.Max(0, amount - defense);
+            damage = Mathf.Max(0, damage - defense);
+
+            int finalDamage = Mathf.RoundToInt(damage);
 
             int actualDamage;
             if (Shield > 0)
             {
-                if (Shield >= amount)
+                if (Shield >= finalDamage)
                 {
-                    Shield -= amount;
+                    Shield -= finalDamage;
                     return 0;
                 }
-                amount -= Shield;
+                finalDamage -= Shield;
                 Shield = 0;
             }
 
-            actualDamage = Mathf.Min(amount, Hp);
+            actualDamage = Mathf.Min(finalDamage, Hp);
             Hp -= actualDamage;
             Hp = Mathf.Max(0, Hp);
 
             return actualDamage;
         }
 
+        /// <summary>
+        /// 对目标造成伤害（考虑攻击方的BUFF加成）
+        /// </summary>
+        public int DealDamage(Unit target, int baseDamage)
+        {
+            if (target == null || baseDamage <= 0) return 0;
+
+            float damage = baseDamage;
+
+            // 应用攻击方的伤害加成BUFF
+            foreach (var buff in buffs.OfType<BuffExtended>())
+            {
+                damage = buff.ModifyOutgoingDamage(damage);
+            }
+
+            // 目标承受伤害（会自动应用目标的受伤BUFF）
+            return target.TakeDamage(Mathf.RoundToInt(damage));
+        }
+
         public void AddShield(int amount)
+        {
+            if (amount <= 0) return;
+
+            float shield = amount;
+
+            // 应用所有BuffExtended的护盾增强
+            foreach (var buff in buffs.OfType<BuffExtended>())
+            {
+                shield = buff.ModifyShieldGain(shield);
+            }
+
+            Shield += Mathf.RoundToInt(shield);
+        }
+
+        public void RemoveShield(int amount)
         {
             if (amount > 0)
             {
-                Shield += amount;
+                Shield = Mathf.Max(0, Shield - amount);
             }
         }
 
-        public void AddBuff(Buff buff)
+        public void AddBuff(Buff buff, BattleSystem battleSystem = null)
         {
+            // 如果是BuffExtended，设置上下文
+            if (buff is BuffExtended extBuff)
+            {
+                extBuff.SetContext(battleSystem, this);
+            }
+            
             buffs.Add(buff);
         }
 
@@ -78,6 +128,57 @@ namespace CardCore.BattleSystem
             return buffs.Any(b => b.Type == type);
         }
 
+        /// <summary>
+        /// 检查是否有指定ID的BUFF
+        /// </summary>
+        public bool HasBuffById(int buffId)
+        {
+            return buffs.OfType<BuffExtended>().Any(b => b.Id == buffId);
+        }
+
+        /// <summary>
+        /// 获取指定ID的BUFF
+        /// </summary>
+        public BuffExtended GetBuffById(int buffId)
+        {
+            return buffs.OfType<BuffExtended>().FirstOrDefault(b => b.Id == buffId);
+        }
+
+        /// <summary>
+        /// 添加或叠加BUFF
+        /// </summary>
+        public void AddOrStackBuff(BuffExtended buff, BattleSystem battleSystem = null)
+        {
+            var existing = GetBuffById(buff.Id);
+            if (existing != null)
+            {
+                // 已存在，叠加层数
+                existing.AddStack(buff.Stacks);
+                Debug.Log($"[Buff] {Name} 叠加BUFF '{buff.Name}' 至 {existing.Stacks} 层");
+            }
+            else
+            {
+                // 新增BUFF
+                AddBuff(buff, battleSystem);
+                Debug.Log($"[Buff] {Name} 获得BUFF '{buff.Name}' ({buff.Stacks}层)");
+            }
+        }
+
+        /// <summary>
+        /// 检查是否可以行动（用于【系统重启】等BUFF）
+        /// </summary>
+        public bool CanAct()
+        {
+            foreach (var buff in buffs.OfType<BuffExtended>())
+            {
+                if (buff is SystemRestartBuff restartBuff && restartBuff.CannotAct())
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         public void UpdateBuffs()
         {
             buffs.ForEach(b => b.Update());
@@ -90,14 +191,20 @@ namespace CardCore.BattleSystem
             {
                 case BuffTrigger.TurnStart:
                     {
-                        // 生命回复
+                        // 触发所有BuffExtended的OnTurnStart
+                        foreach (var buff in buffs.OfType<BuffExtended>())
+                        {
+                            buff.OnTurnStart();
+                        }
+
+                        // 生命回复（兼容旧系统）
                         int regen = Mathf.RoundToInt(buffs.Where(b => b.Type == BuffType.Regen).Sum(b => b.Value));
                         if (regen > 0)
                         {
                             int healed = Heal(regen);
                             if (healed > 0) Debug.Log($"[Buff] {Name} regen +{healed}");
                         }
-                        // 护盾回复
+                        // 护盾回复（兼容旧系统）
                         int sregen = Mathf.RoundToInt(buffs.Where(b => b.Type == BuffType.ShieldRegen).Sum(b => b.Value));
                         if (sregen > 0)
                         {
@@ -108,7 +215,11 @@ namespace CardCore.BattleSystem
                     }
                 case BuffTrigger.TurnEnd:
                     {
-                        // 可在此处实现随回合结束的衰减或结算
+                        // 触发所有BuffExtended的OnTurnEnd
+                        foreach (var buff in buffs.OfType<BuffExtended>())
+                        {
+                            buff.OnTurnEnd();
+                        }
                         break;
                     }
                 case BuffTrigger.OnHit:
