@@ -22,7 +22,15 @@ namespace CardCore.BattleSystem
         public int CurrentTurn { get; private set; }
         public int MaxTurns { get; set; }
         public int TimelineLength { get; set; }
-        public Timeline CurrentTimeline { get; private set; }
+        
+        // 双时间轴：玩家和敌人各一条，共享当前时间
+        public Timeline PlayerTimeline { get; private set; }
+        public Timeline EnemyTimeline { get; private set; }
+        
+        // 保持向后兼容
+        [System.Obsolete("Use PlayerTimeline or EnemyTimeline instead")]
+        public Timeline CurrentTimeline => PlayerTimeline;
+        
         public List<string> BattleLog { get; private set; } = new List<string>();
         public event Action<BattleState> OnBattleEnd;
         public bool IsGameOver => State != BattleState.InProgress && State != BattleState.NotStarted;
@@ -37,7 +45,8 @@ namespace CardCore.BattleSystem
             MaxTurns = maxTurns;
         }
 
-        public Timeline GetTimeline() => CurrentTimeline;
+        [System.Obsolete("Use PlayerTimeline or EnemyTimeline instead")]
+        public Timeline GetTimeline() => PlayerTimeline;
 
         public void StartBattle()
         {
@@ -114,14 +123,17 @@ namespace CardCore.BattleSystem
             StartTurn();
         }
 
-        public bool PlaceCard(string actorName, Card card, int time)
+        public bool PlaceCard(string actorName, Card card, int time, bool isPlayer = true)
         {
-            if (CurrentTimeline == null)
+            Timeline targetTimeline = isPlayer ? PlayerTimeline : EnemyTimeline;
+            
+            if (targetTimeline == null)
             {
                 LogMessage("Error: Timeline not initialized.");
                 return false;
             }
-            bool success = CurrentTimeline.AddCardToTimeline(card, time);
+            
+            bool success = targetTimeline.AddCardToTimeline(card, time);
             if (success)
             {
                 LogMessage($"{actorName} placed card [{card.CardName}] at time {time}");
@@ -133,25 +145,27 @@ namespace CardCore.BattleSystem
             return success;
         }
 
-        public bool PlayerAction(Card card, int time) => PlaceCard("Player", card, time);
-        public bool EnemyAction(Card card, int time) => PlaceCard("Enemy", card, time);
+        public bool PlayerAction(Card card, int time) => PlaceCard("Player", card, time, true);
+        public bool EnemyAction(Card card, int time) => PlaceCard("Enemy", card, time, false);
 
         /// <summary>
         /// 从时间轴移除卡牌
         /// </summary>
         public bool RemoveCardFromTimeline(int timeSlot, bool isPlayer)
         {
-            if (CurrentTimeline == null)
+            Timeline targetTimeline = isPlayer ? PlayerTimeline : EnemyTimeline;
+            
+            if (targetTimeline == null)
             {
                 LogMessage("Error: Timeline not initialized.");
                 return false;
             }
 
             // 查找该时间槽的卡牌并移除
-            var cardToRemove = CurrentTimeline.GetCardAtTime(timeSlot);
+            var cardToRemove = targetTimeline.GetCardAtTime(timeSlot);
             if (cardToRemove != null)
             {
-                bool success = CurrentTimeline.RemoveFromTimeline(cardToRemove);
+                bool success = targetTimeline.RemoveFromTimeline(cardToRemove);
                 if (success)
                 {
                     string actorName = isPlayer ? "Player" : "Enemy";
@@ -164,22 +178,38 @@ namespace CardCore.BattleSystem
 
         private void ResetTimeline()
         {
-            CurrentTimeline = new Timeline(TimelineLength);
-            LogMessage($"Timeline reset (Length: {TimelineLength})");
+            PlayerTimeline = new Timeline(TimelineLength, Enemy); // 玩家的时间轴，目标是敌人
+            EnemyTimeline = new Timeline(TimelineLength, Player); // 敌人的时间轴，目标是玩家
+            LogMessage($"Timelines reset (Length: {TimelineLength})");
         }
 
         public void ExecuteTimeline()
         {
-            if (CurrentTimeline == null)
+            if (PlayerTimeline == null || EnemyTimeline == null)
             {
-                LogMessage("Error: Timeline not initialized.");
+                LogMessage("Error: Timelines not initialized.");
                 return;
             }
-            LogMessage("\n>> Executing Timeline <<");
-            while (CurrentTimeline.CurrentTime < CurrentTimeline.TimelineLength)
+            
+            LogMessage("\n>> Executing Timelines <<");
+            
+            // 双时间轴共享当前时间，同步执行
+            int maxTime = TimelineLength;
+            for (int time = 0; time < maxTime; time++)
             {
-                CurrentTimeline.AdvanceTimeline();
+                LogMessage($"\n-- Time {time} --");
+                
+                // 玩家时间轴执行
+                PlayerTimeline.ExecuteTimeline(Enemy);
+                
+                // 敌人时间轴执行
+                EnemyTimeline.ExecuteTimeline(Player);
+                
+                // 推进时间
+                PlayerTimeline.AdvanceTimeline(Enemy);
+                EnemyTimeline.AdvanceTimeline(Player);
             }
+            
             LogMessage("\n>> Timeline Execution Finished <<");
             EndTurn();
         }

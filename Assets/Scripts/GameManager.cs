@@ -25,7 +25,8 @@ namespace CardCore
         [SerializeField] private BattleUIManager battleUI;
         [SerializeField] private UnitView playerUnitView;
         [SerializeField] private UnitView enemyUnitView;
-        [SerializeField] private TimelineView timelineView;
+        [SerializeField] private TimelineView playerTimelineView;  // 玩家时间轴
+        [SerializeField] private TimelineView enemyTimelineView;   // 敌人时间轴
 
         [Header("调试设置")]
         [SerializeField] private bool autoStartBattle = false;
@@ -38,6 +39,8 @@ namespace CardCore
         public BattleSystem.BattleSystem BattleSystem => battleSystem;
         public CardSystem.CardSystem PlayerCardSystem => playerCardSystem;
         public CardSystem.CardSystem EnemyCardSystem => enemyCardSystem;
+        public TimelineView PlayerTimelineView => playerTimelineView;
+        public TimelineView EnemyTimelineView => enemyTimelineView;
 
         private static GameManager instance;
         public static GameManager Instance => instance;
@@ -223,9 +226,17 @@ namespace CardCore
                 enemyUnitView.SetUnit(battleSystem.Enemy, false);
             }
             
-            if (timelineView != null)
+            // 初始化两条时间轴视图，它们共享同一个Timeline对象
+            if (playerTimelineView != null)
             {
-                timelineView.SetTimeline(battleSystem.GetTimeline());
+                playerTimelineView.SetTimeline(battleSystem.GetTimeline());
+                Debug.Log("[GameManager] 玩家时间轴视图已初始化");
+            }
+            
+            if (enemyTimelineView != null)
+            {
+                enemyTimelineView.SetTimeline(battleSystem.GetTimeline());
+                Debug.Log("[GameManager] 敌人时间轴视图已初始化");
             }
         }
 
@@ -277,9 +288,16 @@ namespace CardCore
                     battleUI.Log($"出牌: {card.CardName} -> 时间槽 {timeSlot}");
                 }
                 
-                if (timelineView != null)
+                // 高亮玩家时间轴
+                if (playerTimelineView != null)
                 {
-                    timelineView.HighlightSlot(timeSlot, true);
+                    playerTimelineView.HighlightSlot(timeSlot, true);
+                }
+                
+                // 同步敌人时间轴（只是视觉更新）
+                if (enemyTimelineView != null)
+                {
+                    enemyTimelineView.UpdateUI();
                 }
             }
 
@@ -321,9 +339,15 @@ namespace CardCore
                 battleUI.Log($"取下卡牌: {card.CardName} 从时间槽 {timeSlot}");
             }
             
-            if (timelineView != null)
+            // 更新两条时间轴UI
+            if (playerTimelineView != null)
             {
-                timelineView.UpdateUI();
+                playerTimelineView.UpdateUI();
+            }
+            
+            if (enemyTimelineView != null)
+            {
+                enemyTimelineView.UpdateUI();
             }
         }
 
@@ -391,9 +415,16 @@ namespace CardCore
                     battleUI.Log($"敌人出牌: {card.CardName} -> 时间槽 {timeSlot}");
                 }
                 
-                if (timelineView != null)
+                // 高亮敌人时间轴
+                if (enemyTimelineView != null)
                 {
-                    timelineView.HighlightSlot(timeSlot, false);
+                    enemyTimelineView.HighlightSlot(timeSlot, false);
+                }
+                
+                // 同步玩家时间轴（只是视觉更新）
+                if (playerTimelineView != null)
+                {
+                    playerTimelineView.UpdateUI();
                 }
             }
         }
@@ -417,10 +448,15 @@ namespace CardCore
             
             battleSystem.ExecuteTimeline();
             
-            // 更新UI
-            if (timelineView != null)
+            // 更新两条时间轴UI
+            if (playerTimelineView != null)
             {
-                timelineView.UpdateUI();
+                playerTimelineView.UpdateUI();
+            }
+            
+            if (enemyTimelineView != null)
+            {
+                enemyTimelineView.UpdateUI();
             }
         }
 
@@ -486,37 +522,92 @@ namespace CardCore
 
         #region Debug Commands (可在 Inspector 中调用)
         
-        [ContextMenu("Test: Start Battle")]
-        private void TestStartBattle()
+        [ContextMenu("测试: 开始新战斗")]
+        private void Test_StartBattle()
         {
             StartNewBattle();
+            Debug.Log("[Test] 战斗已开始");
         }
 
-        [ContextMenu("Test: Player Play Random Card")]
-        private void TestPlayerPlayRandomCard()
+        [ContextMenu("测试: 玩家随机出牌")]
+        private void Test_PlayerPlayRandomCard()
         {
-            if (playerCardSystem != null && playerCardSystem.Hand.Count > 0)
+            if (playerCardSystem == null || playerCardSystem.Hand.Count == 0)
             {
-                PlayerPlayCard(0, Random.Range(0, timelineLength - 3));
+                Debug.LogWarning("[Test] 玩家没有手牌");
+                return;
+            }
+            
+            int handIndex = 0;
+            int timeSlot = Random.Range(0, timelineLength - 3);
+            PlayerPlayCard(handIndex, timeSlot);
+            Debug.Log($"[Test] 玩家出牌到时间槽 {timeSlot}");
+        }
+
+        [ContextMenu("测试: 敌人随机出牌")]
+        private void Test_EnemyPlayRandomCard()
+        {
+            EnemyPlayCard();
+            Debug.Log("[Test] 敌人已出牌");
+        }
+
+        [ContextMenu("测试: 执行时间轴")]
+        private void Test_ExecuteTimeline()
+        {
+            ExecuteTimeline();
+            Debug.Log("[Test] 时间轴执行完成");
+        }
+
+        [ContextMenu("测试: 打印战斗日志")]
+        private void Test_PrintBattleLog()
+        {
+            Debug.Log("=== Battle Log ===\n" + GetBattleLog());
+        }
+
+        [ContextMenu("测试: 清空两条时间轴")]
+        private void Test_ClearBothTimelines()
+        {
+            if (battleSystem != null && battleSystem.CurrentTimeline != null)
+            {
+                battleSystem.CurrentTimeline.ClearTimeline();
+                Debug.Log("[Test] 时间轴已清空");
+            }
+            
+            if (playerTimelineView != null)
+            {
+                playerTimelineView.ClearAllSlots();
+                Debug.Log("[Test] 玩家时间轴UI已清空");
+            }
+            
+            if (enemyTimelineView != null)
+            {
+                enemyTimelineView.ClearAllSlots();
+                Debug.Log("[Test] 敌人时间轴UI已清空");
             }
         }
 
-        [ContextMenu("Test: Enemy Play Random Card")]
-        private void TestEnemyPlayRandomCard()
+        [ContextMenu("测试: 显示时间轴状态")]
+        private void Test_ShowTimelineStatus()
         {
-            EnemyPlayCard();
-        }
-
-        [ContextMenu("Test: Execute Timeline")]
-        private void TestExecuteTimeline()
-        {
-            ExecuteTimeline();
-        }
-
-        [ContextMenu("Test: Print Battle Log")]
-        private void TestPrintBattleLog()
-        {
-            Debug.Log("=== Battle Log ===\n" + GetBattleLog());
+            if (battleSystem == null || battleSystem.CurrentTimeline == null)
+            {
+                Debug.LogWarning("[Test] 战斗系统未初始化");
+                return;
+            }
+            
+            var timeline = battleSystem.CurrentTimeline;
+            Debug.Log($"=== 时间轴状态 ===");
+            Debug.Log($"时间轴长度: {timeline.TimelineLength}");
+            Debug.Log($"当前时间: {timeline.CurrentTime}");
+            
+            for (int i = 0; i < timeline.TimelineLength; i++)
+            {
+                var card = timeline.GetCardAtTime(i);
+                if (card != null)
+                {
+                    Debug.Log($"时间槽 {i}: {card.CardName}");
+                }
+            }
         }
 
         #endregion

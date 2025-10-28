@@ -132,5 +132,106 @@ namespace CardCore.UI
             if (endTurnButton != null)
                 endTurnButton.interactable = false;
         }
+
+        // ==================== 测试按钮（在Inspector中可调用） ====================
+        
+        [ContextMenu("测试: 清空时间轴")]
+        public void Test_ClearTimeline()
+        {
+            var gameManager = FindObjectOfType<GameManager>();
+            if (gameManager != null && gameManager.BattleSystem != null)
+            {
+                gameManager.BattleSystem.CurrentTimeline.ClearTimeline();
+                Log("时间轴已清空");
+                
+                // 清空所有时间槽UI
+                var timelineView = FindObjectOfType<TimelineView>();
+                if (timelineView != null)
+                {
+                    timelineView.ClearAllSlots();
+                }
+                
+                Debug.Log("[BattleUIManager] 时间轴已清空");
+            }
+            else
+            {
+                Debug.LogWarning("[BattleUIManager] 无法找到GameManager或BattleSystem");
+            }
+        }
+
+        [ContextMenu("测试: 抽牌")]
+        public void Test_DrawCard()
+        {
+            var gameManager = FindObjectOfType<GameManager>();
+            if (gameManager != null && gameManager.PlayerCardSystem != null)
+            {
+                var drawnCards = gameManager.PlayerCardSystem.Draw(1);
+                if (drawnCards != null && drawnCards.Count > 0)
+                {
+                    Log($"抽取卡牌: {drawnCards[0].CardName}");
+                    UpdateHandCards(gameManager.PlayerCardSystem.Hand);
+                    Debug.Log($"[BattleUIManager] 抽取卡牌: {drawnCards[0].CardName}");
+                }
+                else
+                {
+                    Log("牌库为空，无法抽牌");
+                    Debug.LogWarning("[BattleUIManager] 牌库为空");
+                }
+            }
+            else
+            {
+                Debug.LogWarning("[BattleUIManager] 无法找到GameManager或PlayerCardSystem");
+            }
+        }
+
+        [ContextMenu("测试: 洗牌")]
+        public void Test_ShuffleDeck()
+        {
+            var gameManager = FindObjectOfType<GameManager>();
+            if (gameManager != null && gameManager.PlayerCardSystem != null)
+            {
+                int deckCount = gameManager.PlayerCardSystem.Deck.Count;
+                int discardCount = gameManager.PlayerCardSystem.DiscardPile.Count;
+                gameManager.PlayerCardSystem.Shuffle();
+                Log($"牌库已洗牌 (牌库:{deckCount}张 + 弃牌堆:{discardCount}张)");
+                Debug.Log($"[BattleUIManager] 牌库已洗牌，总共{deckCount + discardCount}张卡牌");
+            }
+            else
+            {
+                Debug.LogWarning("[BattleUIManager] 无法找到GameManager或PlayerCardSystem");
+            }
+        }
+
+        [ContextMenu("测试: 更新手牌UI")]
+        public void Test_RefreshHandUI()
+        {
+            var gameManager = FindObjectOfType<GameManager>();
+            if (gameManager != null && gameManager.PlayerCardSystem != null)
+            {
+                UpdateHandCards(gameManager.PlayerCardSystem.Hand);
+                Log($"手牌UI已更新 (共{gameManager.PlayerCardSystem.Hand.Count}张)");
+                Debug.Log($"[BattleUIManager] 手牌UI已更新");
+            }
+            else
+            {
+                Debug.LogWarning("[BattleUIManager] 无法找到GameManager或PlayerCardSystem");
+            }
+        }
+
+        [ContextMenu("测试: 执行时间轴")]
+        public void Test_ExecuteTimeline()
+        {
+            var gameManager = FindObjectOfType<GameManager>();
+            if (gameManager != null)
+            {
+                gameManager.ExecuteTimeline();
+                Log("时间轴执行完成");
+                Debug.Log("[BattleUIManager] 时间轴执行完成");
+            }
+            else
+            {
+                Debug.LogWarning("[BattleUIManager] 无法找到GameManager");
+            }
+        }
     }
 }

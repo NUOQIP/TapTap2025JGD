@@ -31,6 +31,9 @@ namespace CardCore.UI
         private Transform originalParent;
         private int timeSlotIndex = -1; // 记录卡牌所在的时间槽索引，-1表示不在时间轴上
 
+        // 公共属性用于访问卡牌数据
+        public Card Card => card;
+
         private void Awake()
         {
             rectTransform = GetComponent<RectTransform>();
@@ -99,8 +102,8 @@ namespace CardCore.UI
             
             Debug.Log($"[CardView] OnEndDrag - Card: {card?.CardName}, timeSlotIndex: {timeSlotIndex}");
             
-            // 检测是否放置到时间轴上
-            var timeline = FindObjectOfType<TimelineView>();
+            // 获取玩家时间轴（只有玩家时间轴可以交互）
+            var timeline = GetPlayerTimelineView();
             bool isOverTimeline = timeline != null && timeline.IsPointerOverTimeline(eventData.position);
             int timeSlot = isOverTimeline ? timeline.GetTimeSlotAtPosition(eventData.position) : -1;
             
@@ -146,45 +149,59 @@ namespace CardCore.UI
                 if (timeSlotIndex >= 0)
                 {
                     // 如果卡牌在时间轴上，取下卡牌返回手牌
-                    if (timeline != null)
-                    {
-                        timeline.RemoveCardFromSlot(timeSlotIndex);
-                    }
-                    
                     var gameManager = FindObjectOfType<GameManager>();
                     var battleUI = FindObjectOfType<BattleUIManager>();
                     
                     if (gameManager != null && battleUI != null)
                     {
-                        Debug.Log($"[CardView] 从时间轴取下卡牌: {card.CardName}");
+                        Debug.Log($"[CardView] 从时间轴取下卡牌: {card.CardName}，槽位: {timeSlotIndex}");
                         
-                        // 通知GameManager从时间轴移除卡牌
-                        gameManager.BattleSystem.RemoveCardFromTimeline(timeSlotIndex, true);
+                        // 使用核心API从时间轴移除
+                        bool removed = gameManager.BattleSystem.CurrentTimeline.RemoveFromTimeline(card);
                         
-                        // 将卡牌返回手牌列表
-                        gameManager.PlayerCardSystem.Hand.Add(card);
-                        
-                        // 记录日志
-                        battleUI.Log($"取下卡牌: {card.CardName}");
-                        
-                        // 重置时间槽索引
-                        timeSlotIndex = -1;
-                        
-                        // 检查HandCardContainer是否存在
-                        if (battleUI.HandCardContainer != null)
+                        if (removed)
                         {
-                            Debug.Log($"[CardView] HandCardContainer找到: {battleUI.HandCardContainer.name}");
+                            // 将卡牌返回手牌列表
+                            gameManager.PlayerCardSystem.Hand.Add(card);
+                            
+                            // UI更新 - 更新玩家时间轴
+                            if (gameManager.PlayerTimelineView != null)
+                            {
+                                gameManager.PlayerTimelineView.RemoveCardFromSlot(timeSlotIndex);
+                            }
+                            
+                            // 同步敌人时间轴
+                            if (gameManager.EnemyTimelineView != null)
+                            {
+                                gameManager.EnemyTimelineView.UpdateUI();
+                            }
+                            
+                            // 记录日志
+                            battleUI.Log($"取下卡牌: {card.CardName}");
+                            
+                            // 重置时间槽索引
+                            timeSlotIndex = -1;
+                            
+                            // 检查HandCardContainer是否存在
+                            if (battleUI.HandCardContainer != null)
+                            {
+                                Debug.Log($"[CardView] HandCardContainer找到: {battleUI.HandCardContainer.name}");
+                            }
+                            else
+                            {
+                                Debug.LogError("[CardView] HandCardContainer为null！");
+                            }
+                            
+                            // 销毁此UI
+                            Destroy(gameObject);
+                            
+                            // 更新手牌UI
+                            battleUI.UpdateHandCards(gameManager.PlayerCardSystem.Hand);
                         }
                         else
                         {
-                            Debug.LogError("[CardView] HandCardContainer为null！请在Unity编辑器中检查BattleUIManager的HandCardContainer引用！");
+                            Debug.LogError($"[CardView] 无法从时间轴移除卡牌: {card.CardName}");
                         }
-                        
-                        // 销毁此UI
-                        Destroy(gameObject);
-                        
-                        // 更新手牌UI - 这会重新创建所有手牌UI在正确的位置
-                        battleUI.UpdateHandCards(gameManager.PlayerCardSystem.Hand);
                     }
                 }
                 else
@@ -217,16 +234,63 @@ namespace CardCore.UI
 
         private void OnCardPlayedToTimeline(int timeSlot)
         {
-            Debug.Log($"卡牌 {card.CardName} 放置到时间槽 {timeSlot}");
             var gameManager = FindObjectOfType<GameManager>();
-            var timeline = FindObjectOfType<TimelineView>();
-            if (gameManager != null && timeline != null)
+            
+            if (gameManager == null || card == null)
             {
-                gameManager.OnPlayerPlayCardToTimeline(card, timeSlot);
-                timeline.AttachCardToSlot(timeSlot, this); // 挂载到时间槽
-                timeSlotIndex = timeSlot; // 记录时间槽索引
+                Debug.LogError("[CardView] GameManager或Card为空！");
+                return;
             }
+            
+            // 使用核心API检查是否可以放置
+            bool canPlace = gameManager.BattleSystem.CurrentTimeline.AddCardToTimeline(card, timeSlot);
+            
+            if (canPlace)
+            {
+                Debug.Log($"[CardView] 卡牌 {card.CardName} 成功放置到时间槽 {timeSlot}");
+                
+                // 从手牌移除
+                gameManager.PlayerCardSystem.Hand.Remove(card);
+                
+                // UI更新 - 玩家时间轴
+                if (gameManager.PlayerTimelineView != null)
+                {
+                    gameManager.PlayerTimelineView.AttachCardToSlot(timeSlot, this);
+                }
+                
+                // 同步敌人时间轴
+                if (gameManager.EnemyTimelineView != null)
+                {
+                    gameManager.EnemyTimelineView.UpdateUI();
+                }
+                
+                timeSlotIndex = timeSlot;
+                
+                // 记录日志
+                var battleUI = FindObjectOfType<BattleUIManager>();
+                if (battleUI != null)
+                {
+                    battleUI.Log($"放置卡牌: {card.CardName} 到时间 {timeSlot}");
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"[CardView] 卡牌 {card.CardName} 无法放置到时间槽 {timeSlot}（位置被占用或超出范围）");
+                
+                // 返回原位置
+                transform.SetParent(originalParent, false);
+                transform.localPosition = originalPosition;
+                transform.localScale = originalScale;
+            }
+        }
+
+        /// <summary>
+        /// 获取玩家时间轴视图（只有玩家时间轴可以交互）
+        /// </summary>
+        private TimelineView GetPlayerTimelineView()
+        {
+            var gameManager = FindObjectOfType<GameManager>();
+            return gameManager != null ? gameManager.PlayerTimelineView : null;
         }
     }
 }
-

@@ -8,12 +8,22 @@ using CardCore.BattleSystem;
 namespace CardCore.UI
 {
     /// <summary>
+    /// 时间轴类型
+    /// </summary>
+    public enum TimelineType
+    {
+        Player,  // 玩家时间轴（可交互）
+        Enemy    // 敌人时间轴（不可交互）
+    }
+
+    /// <summary>
     /// 时间轴视图 - 可视化时间轴和卡牌放置
     /// </summary>
     public class TimelineView : MonoBehaviour
     {
         [Header("Timeline Settings")]
         [SerializeField] private Transform timelineContainer;
+        [SerializeField] private TimelineType timelineType = TimelineType.Player;
 
         [Header("Visual")]
         [SerializeField] private Color emptySlotColor = Color.gray;
@@ -24,6 +34,8 @@ namespace CardCore.UI
         private List<TimeSlotUI> timeSlots = new List<TimeSlotUI>();
         private Timeline timeline;
         private RectTransform rectTransform;
+
+        public TimelineType Type => timelineType;
 
         private void Awake()
         {
@@ -87,12 +99,18 @@ namespace CardCore.UI
 
         public bool IsPointerOverTimeline(Vector2 screenPosition)
         {
+            // 只有玩家时间轴才能交互
+            if (timelineType != TimelineType.Player)
+            {
+                return false;
+            }
+
             // 获取Canvas的相机（如果有）
             Canvas canvas = GetComponentInParent<Canvas>();
             Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
             
             bool result = RectTransformUtility.RectangleContainsScreenPoint(rectTransform, screenPosition, cam);
-            Debug.Log($"[TimelineView] IsPointerOverTimeline: {result}, Position: {screenPosition}");
+            Debug.Log($"[TimelineView-{timelineType}] IsPointerOverTimeline: {result}, Position: {screenPosition}");
             return result;
         }
 
@@ -123,21 +141,70 @@ namespace CardCore.UI
         }
 
         /// <summary>
-        /// 将卡牌UI挂载到指定时间槽
+        /// 将卡牌UI挂载到指定时间槽，并根据卡牌执行时间占用多个槽位
         /// </summary>
-        public void AttachCardToSlot(int timeSlot, CardView cardView)
+        public void AttachCardToSlot(int startTimeSlot, CardView cardView)
         {
-            if (timeSlot < 0 || timeSlot >= timeSlots.Count) return;
-            timeSlots[timeSlot].AttachCard(cardView);
+            if (startTimeSlot < 0 || startTimeSlot >= timeSlots.Count) return;
+            
+            // 获取卡牌的执行时间长度
+            int executionTime = cardView.Card != null ? cardView.Card.GetExecSpellCount() : 1;
+            
+            Debug.Log($"[TimelineView] 卡牌执行时间: {executionTime}，起始槽位: {startTimeSlot}");
+            
+            // 只在起始槽位显示卡牌UI
+            timeSlots[startTimeSlot].AttachCard(cardView);
+            
+            // 将所有占用的时间槽标记为玩家槽（高亮显示）
+            for (int i = startTimeSlot; i < startTimeSlot + executionTime && i < timeSlots.Count; i++)
+            {
+                timeSlots[i].SetPlayerSlot();
+            }
         }
 
         /// <summary>
-        /// 从指定时间槽移除卡牌
+        /// 从指定时间槽移除卡牌，并清除所有被占用的槽位
         /// </summary>
-        public void RemoveCardFromSlot(int timeSlot)
+        public void RemoveCardFromSlot(int startTimeSlot)
         {
-            if (timeSlot < 0 || timeSlot >= timeSlots.Count) return;
-            timeSlots[timeSlot].RemoveCard();
+            if (startTimeSlot < 0 || startTimeSlot >= timeSlots.Count) return;
+            
+            // 获取该槽位上的卡牌
+            var cardView = timeSlots[startTimeSlot].AttachedCard;
+            if (cardView != null && cardView.Card != null)
+            {
+                int executionTime = cardView.Card.GetExecSpellCount();
+                
+                // 清除卡牌UI和所有占用的时间槽
+                timeSlots[startTimeSlot].RemoveCard();
+                
+                for (int i = startTimeSlot; i < startTimeSlot + executionTime && i < timeSlots.Count; i++)
+                {
+                    timeSlots[i].SetEmpty();
+                }
+                
+                Debug.Log($"[TimelineView] 时间槽 {startTimeSlot} 到 {startTimeSlot + executionTime - 1} 已清空");
+            }
+            else
+            {
+                // 如果没有卡牌信息，只清空当前槽位
+                timeSlots[startTimeSlot].RemoveCard();
+                timeSlots[startTimeSlot].SetEmpty();
+                Debug.Log($"[TimelineView] 时间槽 {startTimeSlot} 已清空");
+            }
+        }
+
+        /// <summary>
+        /// 清空所有时间槽
+        /// </summary>
+        public void ClearAllSlots()
+        {
+            foreach (var slot in timeSlots)
+            {
+                slot.RemoveCard();
+                slot.SetEmpty();
+            }
+            Debug.Log("[TimelineView] 所有时间槽已清空");
         }
     }
 }
