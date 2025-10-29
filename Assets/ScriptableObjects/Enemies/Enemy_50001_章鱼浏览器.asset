@@ -15,7 +15,7 @@ MonoBehaviour:
   id: 50001
   displayName: "\u7AE0\u9C7C\u6D4F\u89C8\u5668"
   baseHp: 60
-  sprite: {fileID: 21300000, guid: 71c856bfc3ce6ad498cbe5e1a9b6efb7, type: 3}
+  sprite: {fileID: 21300000, guid: 73388d69d4ab61f42940852a029907bb, type: 3}
   prefab: {fileID: 0}
   persistentBuffIds: 
   phases:
