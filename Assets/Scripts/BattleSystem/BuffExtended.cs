@@ -106,6 +106,78 @@ namespace BattleSystem
         }
     }
 
+    /// <summary>
+    /// ID 40020【漏洞】受到伤害增加（默认+25%）
+    /// </summary>
+    public class VulnerableBuff : BuffExtended
+    {
+        public VulnerableBuff(float percent = 0.25f, int duration = 2)
+            : base(40020, "漏洞", CardCore.BattleSystem.BuffType.Generic, percent, false, duration)
+        {
+        }
+
+        public override float ModifyIncomingDamage(float damage)
+        {
+            return damage * (1f + Value);
+        }
+    }
+
+    /// <summary>
+    /// ID 40021【破防】护盾无效（简化实现：回合开始清空护盾，持续期间每回合清空）
+    /// </summary>
+    public class BreakArmorBuff : BuffExtended
+    {
+        public BreakArmorBuff(int duration = 1)
+            : base(40021, "破防", CardCore.BattleSystem.BuffType.Generic, 0, false, duration)
+        {
+        }
+
+        public override void OnTurnStart()
+        {
+            if (owner != null && owner.Shield > 0)
+            {
+                Debug.Log($"[Buff] {owner.Name} 【破防】：护盾清空({owner.Shield} → 0)");
+                owner.AddShield(-owner.Shield);
+            }
+        }
+    }
+
+    /// <summary>
+    /// ID 40022【折磨】回合结束时损失2点生命
+    /// </summary>
+    public class EndTurnLose2Buff : BuffExtended
+    {
+        public EndTurnLose2Buff(int duration = 3)
+            : base(40022, "折磨", CardCore.BattleSystem.BuffType.Generic, 2, false, duration)
+        {
+        }
+
+        public override void OnTurnEnd()
+        {
+            if (owner != null)
+            {
+                int dmg = Mathf.RoundToInt(Value);
+                owner.TakeDamage(dmg);
+                Debug.Log($"[Buff] {owner.Name} 【折磨】：回合结束失去 {dmg} 生命");
+            }
+        }
+    }
+
+    /// <summary>
+    /// ID 40023【极限过载】造成伤害提高（默认+50%）
+    /// </summary>
+    public class ExtremeOverloadBuff : BuffExtended
+    {
+        public ExtremeOverloadBuff(float percent = 0.5f, int duration = 1)
+            : base(40023, "极限过载", CardCore.BattleSystem.BuffType.Attack, percent, false, duration)
+        {
+        }
+
+        public override float ModifyOutgoingDamage(float damage)
+        {
+            return damage * (1f + Value);
+        }
+    }
     // ========== 具体BUFF实现 ==========
 
     /// <summary>

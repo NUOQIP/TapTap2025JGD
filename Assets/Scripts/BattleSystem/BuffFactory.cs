@@ -30,7 +30,11 @@ namespace BattleSystem
             { 40016, () => new EnhancedStateBuff() },        // 强化状态：BOSS强化（永久）
             { 40017, () => new DataBackupBuff() },           // 数据备份：每回合恢复2点生命值
             { 40018, () => new SecurityGroupBuff() },        // 安全组：获得护盾值*2
-            { 40019, () => new FirewallBuff() }              // 防火墙：下回合开始获得X点护盾
+            { 40019, () => new FirewallBuff() },             // 防火墙：下回合开始获得X点护盾
+            { 40020, () => new VulnerableBuff() },           // 漏洞：受到伤害增加
+            { 40021, () => new BreakArmorBuff() },           // 破防：护盾无效（回合开始清空护盾）
+            { 40022, () => new EndTurnLose2Buff() },         // 折磨：回合结束失去2点生命
+            { 40023, () => new ExtremeOverloadBuff() }       // 极限过载：造成伤害提高
         };
 
         /// <summary>

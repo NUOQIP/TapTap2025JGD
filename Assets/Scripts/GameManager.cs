@@ -2,6 +2,7 @@ using CardCore.BattleSystem;
 using CardCore.CardSystem;
 using CardCore.Input;
 using CardCore.UI;
+using CardCore.AI;
 using UnityEngine;
 
 /// <summary>
@@ -32,6 +33,7 @@ public class GameManager : MonoBehaviour
     private CardCore.BattleSystem.BattleSystem battleSystem;
     private CardCore.CardSystem.CardSystem playerCardSystem;
     private CardCore.CardSystem.CardSystem enemyCardSystem;
+    private EnemyAIController enemyAIController;
 
     public CardCore.BattleSystem.BattleSystem BattleSystem => battleSystem;
     public CardCore.CardSystem.CardSystem PlayerCardSystem => playerCardSystem;
@@ -154,6 +156,21 @@ public class GameManager : MonoBehaviour
 
         // 初始化UI
         InitializeUI();
+
+        // 初始化敌人AI（如果场景中存在或需要自动挂载）
+        if (enemyAIController == null)
+        {
+            enemyAIController = FindObjectOfType<EnemyAIController>();
+            if (enemyAIController == null)
+            {
+                enemyAIController = gameObject.AddComponent<EnemyAIController>();
+                Debug.Log("[GameManager] 动态添加 EnemyAIController 组件");
+            }
+        }
+        if (enemyAIController != null)
+        {
+            enemyAIController.Init(battleSystem);
+        }
     }
 
     /// <summary>
@@ -361,8 +378,19 @@ public class GameManager : MonoBehaviour
             battleUI.Log("玩家结束回合");
         }
 
-        // 敌人回合
-        EnemyPlayCard();
+        // 敌人回合：优先使用AI脚本，否则使用随机策略
+        if (enemyAIController != null && enemyAIController.definition != null)
+        {
+            enemyAIController.OnEnemyTurnStart();
+            if (battleUI != null)
+            {
+                battleUI.Log("敌人按AI脚本安排了行动");
+            }
+        }
+        else
+        {
+            EnemyPlayCard();
+        }
 
         // 执行时间轴
         ExecuteTimeline();

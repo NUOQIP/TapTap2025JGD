@@ -251,6 +251,9 @@ namespace CardSystem
             // 效果类词条
             { 10003, new CompileSpellStrategy() },
             { 10025, new OverclockSpellStrategy() },
+            // 敌人AI用：在时间轴生效的通用加Buff（对自身/对目标）
+            { 10100, new ApplyBuffSelfStrategy() },
+            { 10101, new ApplyBuffTargetStrategy() },
             
             // 调参类词条
             { 20001, new ParamAdd1Strategy() },
@@ -273,6 +276,86 @@ namespace CardSystem
             {
                 Debug.LogWarning($"[ExtendedSpellStrategy] 未实现的词条ID: {spell.Id} ({spell.Name})");
             }
+        }
+    }
+
+    /// <summary>
+    /// 敌人AI通用：在卡牌执行时给自己添加指定ID的Buff
+    /// - 使用约定：Spell.Value 传入 buffId，Spell.Rare 传入 duration（回合数）
+    /// - 由 EnemyAIController 生成该法术（ID=10100，IsTrigger=true）
+    /// </summary>
+    public class ApplyBuffSelfStrategy : ISpellStrategy
+    {
+        public void Execute(Spell spell, Unit target, Card card, Unit attacker = null)
+        {
+            if (attacker == null) return;
+            var gm = GameManager.Instance;
+            var battle = gm != null ? gm.BattleSystem : null;
+
+            int buffId = spell.Value;
+            int duration = spell.Rare; // 0或负数表示使用Buff默认持续时间
+            int stacks = Mathf.Max(1, card != null ? card.CurrentValue : 1);
+
+            var buff = BuffFactory.CreateBuff(buffId, stacks);
+            if (buff == null)
+            {
+                Debug.LogWarning($"[AI-Spell] ApplyBuffSelf: 未找到Buff {buffId}");
+                return;
+            }
+
+            if (duration > 0)
+            {
+                buff.Duration = duration;
+            }
+            if (buff is BuffExtended ext)
+            {
+                attacker.AddOrStackBuff(ext, battle);
+            }
+            else
+            {
+                attacker.AddBuff(buff, battle);
+            }
+            Debug.Log($"[AI-Spell] {attacker.Name} 获得BUFF {buff.Name}({buffId}) 持续{duration}回合");
+        }
+    }
+
+    /// <summary>
+    /// 敌人AI通用：在卡牌执行时给目标（对手）添加指定ID的Buff
+    /// - 使用约定：Spell.Value 传入 buffId，Spell.Rare 传入 duration（回合数）
+    /// - 由 EnemyAIController 生成该法术（ID=10101，IsTrigger=true）
+    /// </summary>
+    public class ApplyBuffTargetStrategy : ISpellStrategy
+    {
+        public void Execute(Spell spell, Unit target, Card card, Unit attacker = null)
+        {
+            if (target == null) return;
+            var gm = GameManager.Instance;
+            var battle = gm != null ? gm.BattleSystem : null;
+
+            int buffId = spell.Value;
+            int duration = spell.Rare; // 0或负数表示使用Buff默认持续时间
+            int stacks = Mathf.Max(1, card != null ? card.CurrentValue : 1);
+
+            var buff = BuffFactory.CreateBuff(buffId, stacks);
+            if (buff == null)
+            {
+                Debug.LogWarning($"[AI-Spell] ApplyBuffTarget: 未找到Buff {buffId}");
+                return;
+            }
+
+            if (duration > 0)
+            {
+                buff.Duration = duration;
+            }
+            if (buff is BuffExtended ext)
+            {
+                target.AddOrStackBuff(ext, battle);
+            }
+            else
+            {
+                target.AddBuff(buff, battle);
+            }
+            Debug.Log($"[AI-Spell] {target.Name} 获得BUFF {buff.Name}({buffId}) 持续{duration}回合");
         }
     }
 }
