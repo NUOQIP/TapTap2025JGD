@@ -33,6 +33,10 @@ public class GameManager : MonoBehaviour
     [Header("调试设置")]
     [SerializeField] private bool autoStartBattle = false;
     [SerializeField] private bool enableDebugLog = true;
+    
+    [Header("摸牌设置")]
+    [SerializeField] private int defaultPlayerHandPerTurn = 5; // 每回合玩家摸牌数（关卡未指定时）
+    [SerializeField] private int defaultEnemyHandPerTurn = 4;  // 每回合敌人摸牌数（关卡未指定时）
 
     private CardCore.BattleSystem.BattleSystem battleSystem;
     private CardCore.CardSystem.CardSystem playerCardSystem;
@@ -41,6 +45,8 @@ public class GameManager : MonoBehaviour
     private LevelConfig currentLevel;
     private PlayerInventory playerInventory; // 持久背包
     [SerializeField] private int playerGold = 200;      // 持久金币
+    // 控制按钮步进用：标记本回合敌人是否已安排行动
+    private bool enemyScheduledThisTurn = false;
 
     public CardCore.BattleSystem.BattleSystem BattleSystem => battleSystem;
     public CardCore.CardSystem.CardSystem PlayerCardSystem => playerCardSystem;
@@ -155,20 +161,19 @@ public class GameManager : MonoBehaviour
         battleSystem = new CardCore.BattleSystem.BattleSystem(player, enemy, timelineLength, maxTurns);
         battleSystem.OnBattleEnd += OnBattleEnd;
 
-        // 初始化卡牌系统
-        playerCardSystem = new CardCore.CardSystem.CardSystem();
-        enemyCardSystem = new CardCore.CardSystem.CardSystem();
+    // 初始化卡牌系统（敌人改为固定时间执行逻辑，不使用手牌/牌库）
+    playerCardSystem = new CardCore.CardSystem.CardSystem();
+    enemyCardSystem = null; // 敌人不再生成卡牌/手牌
 
-        // 生成初始卡组
-        GenerateStartingDeck(playerCardSystem, 10);
-        GenerateStartingDeck(enemyCardSystem, 10);
+    // 生成初始卡组
+    GenerateInitialAttackDeck3(playerCardSystem);   // 玩家：3张带攻击词条，数值随机
 
-        // 抽取起始手牌
-        playerCardSystem.Draw(5);
-        enemyCardSystem.Draw(5);
+    // 抽取起始手牌（走核心API）
+    playerCardSystem.Draw(defaultPlayerHandPerTurn);
 
-        // 开始战斗
+    // 开始战斗
         battleSystem.StartBattle();
+    enemyScheduledThisTurn = false;
 
         Log($"Battle started: {playerName} (HP: {playerMaxHp}) vs {enemyName} (HP: {enemyMaxHp})");
 
@@ -221,22 +226,25 @@ public class GameManager : MonoBehaviour
         battleSystem = new CardCore.BattleSystem.BattleSystem(player, enemy, level.timelineLength, level.maxTurns);
         battleSystem.OnBattleEnd += OnBattleEnd;
 
-        // 初始化卡牌系统
-        playerCardSystem = new CardCore.CardSystem.CardSystem();
-        enemyCardSystem = new CardCore.CardSystem.CardSystem();
+    // 初始化卡牌系统（敌人改为固定时间执行逻辑，不使用手牌/牌库）
+    playerCardSystem = new CardCore.CardSystem.CardSystem();
+    enemyCardSystem = null; // 敌人不再使用卡组
 
-        // 生成初始卡组
-        GenerateStartingDeck(playerCardSystem, 10);
-        GenerateStartingDeck(enemyCardSystem, level.enemyStartingDeckSize);
+    // 生成初始卡组
+    GenerateInitialAttackDeck3(playerCardSystem);   // 玩家固定3张攻击卡
 
         // 抽取起始手牌
     playerCardSystem.Draw(level.playerStartingHandSize); // 核心API
-    enemyCardSystem.Draw(level.enemyStartingHandSize);   // 核心API
+    // 敌人不抽起始手牌，改为AI按固定时间脚本安排动作
 
-        // 开始战斗
-        battleSystem.StartBattle();
+    // 开始战斗
+    battleSystem.StartBattle();
+    enemyScheduledThisTurn = false;
 
-        Log($"Level: {level.levelName} - {level.levelDescription}");
+    // 初始化UI（关卡模式需要显式初始化，否则TopPanel/按钮与手牌不会更新）
+    InitializeUI();
+
+    Log($"Level: {level.levelName} - {level.levelDescription}");
         Log($"Enemy: {level.enemyName} (HP: {level.enemyMaxHp})");
 
         if (!string.IsNullOrEmpty(level.specialRules))
@@ -273,6 +281,33 @@ public class GameManager : MonoBehaviour
 
     private void InitializeUI()
     {
+        // 容错：若未在Inspector连线，自动从场景中查找
+        if (battleUI == null)
+        {
+            battleUI = FindObjectOfType<CardCore.UI.BattleUIManager>(true);
+        }
+        if (playerUnitView == null)
+        {
+            playerUnitView = FindObjectOfType<UnitView>(true);
+        }
+        if (enemyUnitView == null)
+        {
+            var views = FindObjectsOfType<UnitView>(true);
+            foreach (var v in views)
+            {
+                if (v != playerUnitView) { enemyUnitView = v; break; }
+            }
+        }
+        if (playerTimelineView == null || enemyTimelineView == null)
+        {
+            var timelines = FindObjectsOfType<TimelineView>(true);
+            foreach (var t in timelines)
+            {
+                if (t.Type == TimelineType.Player) playerTimelineView = t;
+                else if (t.Type == TimelineType.Enemy) enemyTimelineView = t;
+            }
+        }
+
         if (battleUI != null)
         {
             battleUI.Initialize(battleSystem, playerCardSystem);
@@ -317,6 +352,69 @@ public class GameManager : MonoBehaviour
         }
         cardSystem.Shuffle();
         Log($"Generated {count} cards for deck");
+    }
+
+    /// <summary>
+    /// 生成初始卡组（3张卡）：每张卡都包含一个【攻击】触发词条，数值词条随机
+    /// - 数值来自卡牌默认构造（Number词条），范围可控
+    /// - 攻击词条为触发型（IsTrigger=true），放置在执行路径上，确保会被执行
+    /// </summary>
+    private void GenerateInitialAttackDeck3(CardCore.CardSystem.CardSystem cardSystem)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            // 随机数值（可按需调整范围）
+            int value = UnityEngine.Random.Range(5, 13); // [5,12]
+
+            // 基础卡：含一个Number词条，默认位置(1,1)，默认执行路径(1,1)->(1,2)->(1,3)
+            var card = new Card(value + 2000 + i, $"AttackCard_{i + 1}", value);
+
+            // 添加一个【攻击】触发词条（SmallRect，触发型）
+            var attackSpell = new global::CardSystem.Spell(
+                -1,
+                name: "Attack",
+                type: global::CardSystem.SpellType.Damage,
+                shape: global::CardSystem.SpellShape.SmallRect,
+                value: 0,
+                rare: 0,
+                desc: "造成等同于卡牌数值的伤害",
+                trigger: true
+            );
+
+            // 优先放在执行路径中点(1,2)，若失败则尝试(1,3)->(1,1)
+            var candidatePositions = new UnityEngine.Vector2Int[]
+            {
+                new UnityEngine.Vector2Int(1, 2),
+                new UnityEngine.Vector2Int(1, 3),
+                new UnityEngine.Vector2Int(1, 1)
+            };
+
+            bool placed = false;
+            foreach (var pos in candidatePositions)
+            {
+                if (card.AppendSpellLocation(attackSpell, pos))
+                {
+                    placed = true;
+                    break;
+                }
+            }
+
+            // 若仍未放置成功，做一次随机尝试（保证一定成功概率）
+            if (!placed)
+            {
+                for (int t = 0; t < 20 && !placed; t++)
+                {
+                    int x = UnityEngine.Random.Range(0, 5);
+                    int y = UnityEngine.Random.Range(0, 5);
+                    placed = card.AppendSpellLocation(attackSpell, new UnityEngine.Vector2Int(x, y));
+                }
+            }
+
+            cardSystem.Deck.Add(card);
+        }
+
+        cardSystem.Shuffle();
+        Log("Generated 3 initial attack cards for player deck");
     }
 
     /// <summary>
@@ -445,9 +543,27 @@ public class GameManager : MonoBehaviour
         // 执行时间轴
         ExecuteTimeline();
 
-        // 回合结束，抽牌
-        playerCardSystem.Draw(1);
-        enemyCardSystem.Draw(1);
+        // 回合结束：丢弃所有手牌，然后为下回合补满手牌
+        if (playerCardSystem != null)
+        {
+            playerCardSystem.DiscardAllHand();
+        }
+        if (enemyCardSystem != null)
+        {
+            enemyCardSystem.DiscardAllHand();
+        }
+
+        int playerTargetHand = currentLevel != null ? currentLevel.playerStartingHandSize : defaultPlayerHandPerTurn;
+        int enemyTargetHand = currentLevel != null ? currentLevel.enemyStartingHandSize : defaultEnemyHandPerTurn;
+
+        if (playerCardSystem != null)
+        {
+            playerCardSystem.DrawToCount(playerTargetHand);
+        }
+        if (enemyCardSystem != null)
+        {
+            enemyCardSystem.DrawToCount(enemyTargetHand);
+        }
 
         // 更新UI
         if (battleUI != null)
@@ -532,6 +648,63 @@ public class GameManager : MonoBehaviour
         if (enemyTimelineView != null)
         {
             enemyTimelineView.UpdateUI();
+        }
+    }
+
+    /// <summary>
+    /// 供 EndTurn 按钮使用：每次点击推进时间+1；首次点击先安排敌人行动；到末尾后结束回合并执行弃牌/摸牌
+    /// </summary>
+    public void OnEndTurnButtonStep()
+    {
+        if (battleSystem == null || battleSystem.IsGameOver) return;
+
+        // 首次步进前为敌人安排行动
+        if (!enemyScheduledThisTurn)
+        {
+            if (enemyAIController != null && enemyAIController.definition != null)
+            {
+                enemyAIController.OnEnemyTurnStart();
+                if (battleUI != null) battleUI.Log("敌人按AI脚本安排了行动");
+            }
+            else
+            {
+                EnemyPlayCard();
+            }
+            enemyScheduledThisTurn = true;
+        }
+
+        // 推进时间+1
+        var timeline = battleSystem.GetTimeline();
+        timeline.AdvanceTimeline();
+
+        // 刷新时间轴UI
+        playerTimelineView?.UpdateUI();
+        enemyTimelineView?.UpdateUI();
+
+        // 到达末尾则结束本回合
+        if (timeline.CurrentTime >= battleSystem.TimelineLength)
+        {
+            // 核心回合结束
+            battleSystem.EndTurn();
+
+            // 回合结束：玩家弃所有并摸满
+            if (playerCardSystem != null)
+            {
+                playerCardSystem.DiscardAllHand();
+                int playerTargetHand = currentLevel != null ? currentLevel.playerStartingHandSize : defaultPlayerHandPerTurn;
+                playerCardSystem.DrawToCount(playerTargetHand);
+            }
+
+            // 重置敌人安排标记，下一回合首次步进时再安排
+            enemyScheduledThisTurn = false;
+
+            // 刷新UI
+            if (battleUI != null)
+            {
+                battleUI.UpdateUI();
+                battleUI.UpdateHandCards(playerCardSystem?.Hand ?? new System.Collections.Generic.List<CardCore.CardSystem.Card>());
+                battleUI.Log("回合结束，开始下一回合");
+            }
         }
     }
 

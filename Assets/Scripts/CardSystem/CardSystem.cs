@@ -27,6 +27,30 @@ namespace CardCore.CardSystem
             return drawnCards;
         }
 
+        /// <summary>
+        /// 丢弃所有手牌到弃牌堆
+        /// </summary>
+        public void DiscardAllHand()
+        {
+            while (Hand.Count > 0)
+            {
+                Discard(0);
+            }
+        }
+
+        /// <summary>
+        /// 将手牌抽到指定数量（不足则抽牌，遵循洗牌规则）
+        /// </summary>
+        public void DrawToCount(int targetCount)
+        {
+            if (targetCount <= 0) return;
+            int need = targetCount - Hand.Count;
+            if (need > 0)
+            {
+                Draw(need);
+            }
+        }
+
         public Card Discard(int handIndex)
         {
             if (handIndex < 0 || handIndex >= Hand.Count) return null;

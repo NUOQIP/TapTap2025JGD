@@ -106,28 +106,12 @@ namespace CardCore.UI
             }
         }
 
-        // 播放键执行方法
+        // 结束回合按钮：每次点击推进时间+1；到达末尾则结算回合（弃牌/摸牌）
         private void OnEndTurnClicked()
         {
-            if (battleSystem != null && !battleSystem.IsGameOver)
-            {
-                // 调用时间轴步进时间
-                var gameManager = FindObjectOfType<GameManager>();
-                // 检查时间是否结束回合
-                var currentTime = gameManager.BattleSystem.CurrentTimeline.CurrentTime;
-                if (currentTime > 9)
-                {
-                    // 进入下一回合
-                    gameManager.BattleSystem.EndTurn();
-                    UpdateUI();
-                    Log("回合结束，进入下一回合");
-                }
-                else
-                {
-                    gameManager.BattleSystem.CurrentTimeline.AdvanceTimeline();
-                    Debug.Log("当前时间: "+currentTime);
-                }
-            }
+            var gm = GameManager.Instance ?? FindObjectOfType<GameManager>();
+            if (gm == null) { Debug.LogWarning("[BattleUIManager] GameManager not found"); return; }
+            gm.OnEndTurnButtonStep();
         }
 
         public void ShowVictory()

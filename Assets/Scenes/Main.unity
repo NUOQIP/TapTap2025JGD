@@ -3301,15 +3301,15 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1418153972}
   - {fileID: 1612346715}
+  - {fileID: 1418153972}
   - {fileID: 2055717001}
   m_Father: {fileID: 804902807}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.4}
   m_AnchorMax: {x: 1, y: 0.6}
-  m_AnchoredPosition: {x: -25, y: -81}
-  m_SizeDelta: {x: 1052.3523, y: 145.14}
+  m_AnchoredPosition: {x: -14.088, y: -90.625}
+  m_SizeDelta: {x: 1120.4924, y: 168.45}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &471406818
 MonoBehaviour:
@@ -3805,7 +3805,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.8, y: 0}
   m_AnchorMax: {x: 0.95, y: 0.25}
-  m_AnchoredPosition: {x: -927.79, y: 311.6}
+  m_AnchoredPosition: {x: -1019, y: 385}
   m_SizeDelta: {x: -71.745, y: 24.8774}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &591357167
@@ -10282,6 +10282,8 @@ MonoBehaviour:
   storeCanvasRoot: {fileID: 449408137}
   autoStartBattle: 0
   enableDebugLog: 0
+  defaultPlayerHandPerTurn: 5
+  defaultEnemyHandPerTurn: 4
   playerGold: 200
 --- !u!1 &1658232354
 GameObject:
@@ -11637,8 +11639,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0.4}
-  m_AnchoredPosition: {x: -6.2739, y: -303}
-  m_SizeDelta: {x: 1014.9, y: 165.9317}
+  m_AnchoredPosition: {x: -14.088, y: -371}
+  m_SizeDelta: {x: 1248.7, y: 205.6801}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1935593883
 MonoBehaviour:
@@ -12267,7 +12269,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -381.3, y: -6.7266}
+  m_AnchoredPosition: {x: -403, y: -1.4}
   m_SizeDelta: {x: 95.4337, y: 113.46}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2055717002

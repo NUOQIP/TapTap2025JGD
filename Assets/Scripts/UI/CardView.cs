@@ -17,8 +17,9 @@ namespace UI
     public class CardView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerEnterHandler, IPointerExitHandler
     {
         [Header("UI References")]
-        [SerializeField] private TextMeshProUGUI cardNameText;
-        [SerializeField] private TextMeshProUGUI cardValueText;
+    [SerializeField] private TextMeshProUGUI cardNameText;
+    [SerializeField] private TextMeshProUGUI cardValueText;
+    [SerializeField] private TextMeshProUGUI spellDetailText; // 显示内部词条名字
         [SerializeField] private Image cardImage;
         [SerializeField] private Transform spellContainer;
         
@@ -210,13 +211,35 @@ namespace UI
         {
             if (card == null) return;
             
+            // 卡名位置显示施法时间："/" 表示1格，"//" 表示2格，"///" 表示3格...
             if (cardNameText != null)
-                cardNameText.text = card.CardName;
+            {
+                int dur = Mathf.Max(1, card.GetExecSpellCount());
+                cardNameText.text = new string('/', dur);
+            }
                 
             if (cardValueText != null)
                 cardValueText.text = card.CurrentValue.ToString();
                 
-            // TODO: 显示卡牌背包中的法术
+            // 显示内部触发词条名字列表
+            if (spellDetailText != null)
+            {
+                var spells = card.GetExecSpellList();
+                if (spells != null && spells.Count > 0)
+                {
+                    var names = new System.Text.StringBuilder();
+                    for (int i = 0; i < spells.Count; i++)
+                    {
+                        names.Append(spells[i]?.Name ?? "");
+                        if (i < spells.Count - 1) names.Append("、");
+                    }
+                    spellDetailText.text = names.ToString();
+                }
+                else
+                {
+                    spellDetailText.text = "";
+                }
+            }
         }
 
         public void OnBeginDrag(PointerEventData eventData)
