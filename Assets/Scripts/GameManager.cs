@@ -4,6 +4,8 @@ using CardCore.Input;
 using CardCore.UI;
 using CardCore.AI;
 using UnityEngine;
+using CardCore.Data;
+using CardCore.Inventory;
 
 /// <summary>
 /// 游戏主控制器 - MonoBehaviour
@@ -25,6 +27,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private UnitView enemyUnitView;
     [SerializeField] private TimelineView playerTimelineView;  // 玩家时间轴
     [SerializeField] private TimelineView enemyTimelineView;   // 敌人时间轴
+    [SerializeField] private GameObject battleCanvasRoot;      // 战斗层 Canvas 根节点
+    [SerializeField] private GameObject storeCanvasRoot;       // 商店层 Canvas 根节点
 
     [Header("调试设置")]
     [SerializeField] private bool autoStartBattle = false;
@@ -34,15 +38,23 @@ public class GameManager : MonoBehaviour
     private CardCore.CardSystem.CardSystem playerCardSystem;
     private CardCore.CardSystem.CardSystem enemyCardSystem;
     private EnemyAIController enemyAIController;
+    private LevelConfig currentLevel;
+    private PlayerInventory playerInventory; // 持久背包
+    [SerializeField] private int playerGold = 200;      // 持久金币
 
     public CardCore.BattleSystem.BattleSystem BattleSystem => battleSystem;
     public CardCore.CardSystem.CardSystem PlayerCardSystem => playerCardSystem;
     public CardCore.CardSystem.CardSystem EnemyCardSystem => enemyCardSystem;
     public TimelineView PlayerTimelineView => playerTimelineView;
     public TimelineView EnemyTimelineView => enemyTimelineView;
+    public PlayerInventory PlayerInventory => playerInventory;
+    public int Gold => playerGold;
 
     private static GameManager instance;
     public static GameManager Instance => instance;
+
+    // 全局战斗结束事件（供关卡/战役系统订阅）
+    public event System.Action<BattleState> OnBattleEndedGlobal;
 
     private void Awake()
     {
@@ -56,6 +68,12 @@ public class GameManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
 
         Log("GameManager initialized");
+
+        // 持久背包
+        if (playerInventory == null)
+        {
+            playerInventory = new PlayerInventory();
+        }
     }
 
     private void OnEnable()
@@ -186,9 +204,18 @@ public class GameManager : MonoBehaviour
 
         Log($"=== Starting Level: {level.levelName} ===");
 
+        currentLevel = level;
+
         // 使用关卡配置创建战斗单位
         var player = new Unit(playerName, playerMaxHp);
-        var enemy = new Unit(level.enemyName, level.enemyMaxHp);
+        string enemyNameFinal = level.enemyName;
+        int enemyHpFinal = level.enemyMaxHp;
+        if (level.enemyDefinition != null)
+        {
+            enemyNameFinal = string.IsNullOrEmpty(level.enemyDefinition.displayName) ? enemyNameFinal : level.enemyDefinition.displayName;
+            enemyHpFinal = level.enemyDefinition.baseHp > 0 ? level.enemyDefinition.baseHp : enemyHpFinal;
+        }
+        var enemy = new Unit(enemyNameFinal, enemyHpFinal);
 
         // 初始化战斗系统
         battleSystem = new CardCore.BattleSystem.BattleSystem(player, enemy, level.timelineLength, level.maxTurns);
@@ -203,8 +230,8 @@ public class GameManager : MonoBehaviour
         GenerateStartingDeck(enemyCardSystem, level.enemyStartingDeckSize);
 
         // 抽取起始手牌
-        playerCardSystem.Draw(level.playerStartingHandSize);
-        enemyCardSystem.Draw(level.enemyStartingHandSize);
+    playerCardSystem.Draw(level.playerStartingHandSize); // 核心API
+    enemyCardSystem.Draw(level.enemyStartingHandSize);   // 核心API
 
         // 开始战斗
         battleSystem.StartBattle();
@@ -217,8 +244,31 @@ public class GameManager : MonoBehaviour
             Log($"Special Rules: {level.specialRules}");
         }
 
-        // 初始化UI
-        InitializeUI();
+        // 应用敌人AI定义（若提供）
+        if (enemyAIController == null)
+        {
+            enemyAIController = FindObjectOfType<EnemyAIController>();
+            if (enemyAIController == null)
+            {
+                enemyAIController = gameObject.AddComponent<EnemyAIController>();
+                Debug.Log("[GameManager] 动态添加 EnemyAIController 组件");
+            }
+        }
+        if (enemyAIController != null)
+        {
+            if (level.enemyDefinition != null)
+            {
+                enemyAIController.definition = level.enemyDefinition;
+            }
+            enemyAIController.Init(battleSystem);
+        }
+
+        // 敌人外观（优先使用Level覆盖，否则用Definition.sprite）
+        var enemySprite = level.enemySpriteOverride != null ? level.enemySpriteOverride : level.enemyDefinition != null ? level.enemyDefinition.sprite : null;
+        if (enemyUnitView != null && enemySprite != null)
+        {
+            enemyUnitView.SetSprite(enemySprite);
+        }
     }
 
     private void InitializeUI()
@@ -513,7 +563,41 @@ public class GameManager : MonoBehaviour
             }
             battleUI.Log($"<size=20><b>{result}</b></size>");
         }
+
+        // 通知战役系统
+        OnBattleEndedGlobal?.Invoke(state);
     }
+
+    #region Canvas 切换（战斗/商店）
+    public void EnterShop()
+    {
+        if (battleCanvasRoot != null) battleCanvasRoot.SetActive(false);
+        if (storeCanvasRoot != null) storeCanvasRoot.SetActive(true);
+        Log("Enter Shop: 关闭战斗层，打开商店层");
+
+        // 打开商店UI并注入背包与金币
+        var shopUI = FindObjectOfType<CardCore.UI.ShopUI>(true);
+        if (shopUI != null)
+        {
+            shopUI.OpenWith(playerInventory, playerGold);
+        }
+    }
+
+    public void ExitShop()
+    {
+        if (storeCanvasRoot != null) storeCanvasRoot.SetActive(false);
+        if (battleCanvasRoot != null) battleCanvasRoot.SetActive(true);
+        Log("Exit Shop: 关闭商店层，打开战斗层");
+
+        // 读取商店剩余金币
+        var shopUI = FindObjectOfType<CardCore.UI.ShopUI>(true);
+        if (shopUI != null)
+        {
+            playerGold = shopUI.GetCurrentGold();
+            shopUI.CloseShop();
+        }
+    }
+    #endregion
 
     /// <summary>
     /// 获取战斗日志

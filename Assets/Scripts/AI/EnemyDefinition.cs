@@ -40,6 +40,10 @@ namespace CardCore.AI
         public string displayName;
         public int baseHp = 50;
 
+        // 外观与预制
+        public Sprite sprite;                // 用于UI显示的贴图
+        public GameObject prefab;            // 可选：敌人预制（用于更复杂的表现）
+
         // 常驻 Buff（如 50007 机甲战士的【农垒】）
         public List<int> persistentBuffIds = new List<int>();
 

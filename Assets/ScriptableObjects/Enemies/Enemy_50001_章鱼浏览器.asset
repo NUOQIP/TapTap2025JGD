@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71a8f97b15614384fb87024a3d0bc1ff, type: 3}
+  m_Name: "Enemy_50001_\u7AE0\u9C7C\u6D4F\u89C8\u5668"
+  m_EditorClassIdentifier: 
+  id: 50001
+  displayName: "\u7AE0\u9C7C\u6D4F\u89C8\u5668"
+  baseHp: 60
+  sprite: {fileID: 21300000, guid: 71c856bfc3ce6ad498cbe5e1a9b6efb7, type: 3}
+  prefab: {fileID: 0}
+  persistentBuffIds: 
+  phases:
+  - name: "\u56DE\u54081"
+    loop: 1
+    once: 0
+    actions:
+    - type: 0
+      value: 3
+      buffId: -1
+      duration: 1
+      once: 0
+      timeSlots: 040000000500000006000000
+    - type: 3
+      value: 0
+      buffId: 40003
+      duration: 2
+      once: 0
+      timeSlots: 04000000
+  - name: "\u56DE\u54082"
+    loop: 1
+    once: 0
+    actions:
+    - type: 0
+      value: 5
+      buffId: -1
+      duration: 1
+      once: 0
+      timeSlots: 08000000
+  - name: "\u56DE\u54083"
+    loop: 1
+    once: 0
+    actions:
+    - type: 1
+      value: 6
+      buffId: -1
+      duration: 1
+      once: 0
+      timeSlots: 0600000007000000
+  normalPhases: []
+  weakenedPhases: []
+  enhancedPhases: []

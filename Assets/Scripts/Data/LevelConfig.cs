@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using CardCore.AI;
 
 namespace CardCore.Data
 {
@@ -17,6 +18,8 @@ namespace CardCore.Data
         [Header("敌人配置")]
         public string enemyName = "哥布林";
         public int enemyMaxHp = 50;
+        public EnemyDefinition enemyDefinition;           // 优先使用的敌人定义（含AI/HP/外观）
+        public Sprite enemySpriteOverride;               // 可选：覆盖显示Sprite
         public int enemyStartingDeckSize = 8;
         
         [Header("战斗规则")]

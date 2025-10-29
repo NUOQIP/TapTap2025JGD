@@ -41,8 +41,8 @@ namespace CardCore.UI
         [SerializeField] private float cardPopDuration = 0.3f;
         [SerializeField] private float refreshRotation = 360f;
 
-        private ShopSystem shopSystem;
-        private PlayerInventory inventory;
+    private ShopSystem shopSystem;
+    private PlayerInventory inventory;
         private bool isOpen = false;
         private List<GameObject> currentCardUIs = new List<GameObject>();
         private List<GameObject> currentSpellUIs = new List<GameObject>();
@@ -69,24 +69,7 @@ namespace CardCore.UI
             }
         }
 
-        private void Start()
-        {
-            // 初始化商店系统
-            shopSystem = new ShopSystem(startingGold: 200);
-            
-            // 获取玩家背包（从GameManager或其他地方）
-            // inventory = GameManager.Instance?.PlayerInventory;
-            // 临时创建一个背包用于测试
-            inventory = new PlayerInventory();
-
-            // 订阅商店事件
-            shopSystem.OnGoldChanged += UpdateGoldDisplay;
-            shopSystem.OnPurchaseSuccess += ShowSuccessMessage;
-            shopSystem.OnPurchaseFailed += ShowErrorMessage;
-
-            // 初始化金币显示
-            UpdateGoldDisplay(shopSystem.PlayerGold);
-        }
+        private void Start() { /* 延迟到 OpenWith 时初始化，避免与战役金币不一致 */ }
 
         private void OnDestroy()
         {
@@ -111,6 +94,8 @@ namespace CardCore.UI
         {
             if (shopPanel == null) return;
 
+            EnsureShopInitialized(200, new PlayerInventory());
+
             isOpen = true;
             shopPanel.SetActive(true);
 
@@ -122,6 +107,27 @@ namespace CardCore.UI
 
             RefreshShopDisplay();
             Debug.Log("[ShopUI] 商店已打开");
+        }
+
+        /// <summary>
+        /// 使用外部背包与金币打开商店（供GameManager/Campaign使用）
+        /// </summary>
+        public void OpenWith(PlayerInventory externalInventory, int startingGold)
+        {
+            if (shopPanel == null) return;
+
+            EnsureShopInitialized(startingGold, externalInventory);
+
+            isOpen = true;
+            shopPanel.SetActive(true);
+
+            shopPanel.transform.localScale = Vector3.zero;
+            shopPanel.transform.DOScale(Vector3.one, 0.3f)
+                .SetEase(Ease.OutBack)
+                .SetId(this);
+
+            RefreshShopDisplay();
+            Debug.Log("[ShopUI] 商店已打开（注入背包与金币）");
         }
 
         /// <summary>
@@ -143,6 +149,8 @@ namespace CardCore.UI
 
             Debug.Log("[ShopUI] 商店已关闭");
         }
+
+        public int GetCurrentGold() => shopSystem?.PlayerGold ?? 0;
 
         /// <summary>
         /// 切换商店显示/隐藏
@@ -167,6 +175,19 @@ namespace CardCore.UI
             ClearOldItems();
             DisplayCards();
             DisplaySpells();
+        }
+
+        private void EnsureShopInitialized(int startingGold, PlayerInventory inv)
+        {
+            if (shopSystem == null)
+            {
+                shopSystem = new ShopSystem(startingGold: startingGold);
+                shopSystem.OnGoldChanged += UpdateGoldDisplay;
+                shopSystem.OnPurchaseSuccess += ShowSuccessMessage;
+                shopSystem.OnPurchaseFailed += ShowErrorMessage;
+            }
+            inventory = inv ?? new PlayerInventory();
+            UpdateGoldDisplay(shopSystem.PlayerGold);
         }
 
         /// <summary>

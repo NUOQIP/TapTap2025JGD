@@ -33,9 +33,23 @@ namespace CardCore.UI
                 nameText.text = unit.Name;
                 
             if (unitImage != null)
+            {
                 unitImage.color = isPlayer ? playerColor : enemyColor;
+            }
                 
             UpdateUI();
+        }
+
+        public void SetSprite(Sprite sprite)
+        {
+            if (unitImage == null) return;
+            unitImage.sprite = sprite;
+            if (sprite != null)
+            {
+                // 确保显示贴图本身颜色
+                unitImage.color = Color.white;
+                unitImage.enabled = true;
+            }
         }
 
         public void UpdateUI()
