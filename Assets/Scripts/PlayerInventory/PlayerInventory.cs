@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CardCore.CardSystem;
+using CardSystem;
 
 namespace CardCore.Inventory
 {

@@ -2,6 +2,7 @@ using CardCore.CardSystem;
 using CardCore.Inventory;
 using System.Collections.Generic;
 using System;
+using CardSystem;
 
 namespace CardCore.Shop
 {
