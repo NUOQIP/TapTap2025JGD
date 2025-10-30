@@ -97,11 +97,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cardNameText: {fileID: 8799636023384384277}
   cardValueText: {fileID: 0}
+  spellDetailText: {fileID: 0}
   cardImage: {fileID: 0}
   spellContainer: {fileID: 0}
   canvas: {fileID: 0}
   dragScale: 1.2
   hoverScale: 1.1
+  timelineSnapScale: 0.7
+  timelineSnapDistance: 200
+  scaleDuration: 0.16
+  hoverDuration: 0.14
+  scaleEase: 9
+  rotationAmount: 5
+  enableDragRotation: 1
 --- !u!225 &5708845048610335311
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -179,7 +187,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 5
+  m_text: 3
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 858f8d42384c54d46971c4a94bfecc2a, type: 2}
   m_sharedMaterial: {fileID: 6866601571136502096, guid: 858f8d42384c54d46971c4a94bfecc2a, type: 2}
