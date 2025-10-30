@@ -1,34 +1,354 @@
 [
     {
         "spell_id": 1,
-        "spell_name": "火球术",
+        "spell_name": "DEBUG",
         "spell_type": "Damage",
-        "spell_shape": "SmallRect",
-        "spell_value": 10,
+        "spell_shape": "Line2",
+        "spell_value": 1,
         "spell_rare": 1,
-        "spell_desc": "释放超级巨大的火球对敌人造成X伤害",
+        "spell_desc": "造成X点伤害",
         "spell_trigger": true
     },
     {
         "spell_id": 2,
-        "spell_name": "抽牌术",
-        "spell_type": "Draw",
+        "spell_name": "安全协议",
+        "spell_type": "Buff",
         "spell_shape": "Line2",
-        "spell_value": 2,
-        "spell_rare": 2,
-        "spell_desc": "发动神秘的力量从抽排堆抽取X张牌",
+        "spell_value": 1,
+        "spell_rare": 1,
+        "spell_desc": "获得X点护盾",
         "spell_trigger": true
-    }
-    ,
+    },
     {
         "spell_id": 3,
-        "spell_name": "暴击火球",
-        "spell_type": "Damage",
-        "spell_shape": "SmallRect",
-        "spell_value": 10,
-        "spell_rare": 3,
-        "spell_desc": "造成双倍伤害的火球",
+        "spell_name": "编译",
+        "spell_type": "draw",
+        "spell_shape": "Corner3",
+        "spell_value": 1,
+        "spell_rare": 1,
+        "spell_desc": "抽取2张卡牌",
         "spell_trigger": true,
-        "spell_custom": {"crit": 2}
+        "spell_custom": { "crit": 2 }
+    },
+    {
+        "spell_id": 4,
+        "spell_name": "重构",
+        "spell_type": "Special",
+        "spell_shape": "SmallRect",
+        "spell_value": 1,
+        "spell_rare": 3,
+        "spell_desc": "运算时长-1",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 5,
+        "spell_name": "迭代",
+        "spell_type": "Damage",
+        "spell_shape": "Corner3",
+        "spell_value": 1,
+        "spell_rare": 2,
+        "spell_desc": "造成X点伤害，（X≥4）再造成 X/2 点伤害，（X≥8）再造成 X/2 点伤害",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 6,
+        "spell_name": "回响Echo",
+        "spell_type": "Damage",
+        "spell_shape": "Line3",
+        "spell_value": 1,
+        "spell_rare": 3,
+        "spell_desc": "造成X点伤害，（X≥6）再造成X点伤害",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 7,
+        "spell_name": "自增",
+        "spell_type": "Damage",
+        "spell_shape": "Line2",
+        "spell_value": 1,
+        "spell_rare": 2,
+        "spell_desc": "造成X + n点伤害（n=卡牌的使用次数）",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 8,
+        "spell_name": "循环",
+        "spell_type": "Special",
+        "spell_shape": "Line2",
+        "spell_value": 1,
+        "spell_rare": 3,
+        "spell_desc": "（X=0）卡牌将使用两次",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 9,
+        "spell_name": "同调",
+        "spell_type": "Special",
+        "spell_shape": "Corner3",
+        "spell_value": 1,
+        "spell_rare": 2,
+        "spell_desc": "X变为“运算轴上同调的数量”",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 10,
+        "spell_name": "加速同调",
+        "spell_type": "Special",
+        "spell_shape": "SmallRect",
+        "spell_value": 1,
+        "spell_rare": 2,
+        "spell_desc": "（X≤1）若卡牌有同调，运算时间-1",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 11,
+        "spell_name": "屎山代码",
+        "spell_type": "Damage",
+        "spell_shape": "Line2",
+        "spell_value": 1,
+        "spell_rare": 2,
+        "spell_desc": "造成X + “时间轴卡牌数量”点伤害",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 12,
+        "spell_name": "三角同调",
+        "spell_type": "Buff",
+        "spell_shape": "Line2",
+        "spell_value": 1,
+        "spell_rare": 2,
+        "spell_desc": "（运算轴上同调数量≥2），赋予【三角同调】1回合",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 13,
+        "spell_name": "逆向工程",
+        "spell_type": "Damage",
+        "spell_shape": "Line2",
+        "spell_value": 3,
+        "spell_rare": 2,
+        "spell_desc": "造成3-X点伤害",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 14,
+        "spell_name": "非法入队",
+        "spell_type": "Special",
+        "spell_shape": "Corner3",
+        "spell_value": 1,
+        "spell_rare": 3,
+        "spell_desc": "（X≤0）使用后，将一张相同的卡牌置于抽卡堆底部",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 15,
+        "spell_name": "超量",
+        "spell_type": "Special",
+        "spell_shape": "Corner3",
+        "spell_value": 1,
+        "spell_rare": 2,
+        "spell_desc": "X+“卡牌词条数量”",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 16,
+        "spell_name": "矩阵",
+        "spell_type": "Buff",
+        "spell_shape": "Line2",
+        "spell_value": 1,
+        "spell_rare": 2,
+        "spell_desc": "获得X+“卡牌词条数量”点护盾",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 17,
+        "spell_name": "慢启动",
+        "spell_type": "Special",
+        "spell_shape": "SmallRect",
+        "spell_value": 1,
+        "spell_rare": 2,
+        "spell_desc": "卡牌施法时间+1，每使用一次，该场战斗中的施法时间 -1",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 18,
+        "spell_name": "390管家",
+        "spell_type": "Buff",
+        "spell_shape": "Line2",
+        "spell_value": 5,
+        "spell_rare": 2,
+        "spell_desc": "获得5-X点护盾",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 19,
+        "spell_name": "安全组",
+        "spell_type": "Buff",
+        "spell_shape": "Line3",
+        "spell_value": 1,
+        "spell_rare": 3,
+        "spell_desc": "赋予【安全组】1回合",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 20,
+        "spell_name": "农肚皮",
+        "spell_type": "Damage",
+        "spell_shape": "Line2",
+        "spell_value": 1,
+        "spell_rare": 1,
+        "spell_desc": "造成护盾值/2的伤害",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 21,
+        "spell_name": "防火墙",
+        "spell_type": "Buff",
+        "spell_shape": "Line2",
+        "spell_value": 1,
+        "spell_rare": 2,
+        "spell_desc": "赋予【防火墙】1回合",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 22,
+        "spell_name": "ACC反作弊",
+        "spell_type": "Buff",
+        "spell_shape": "Corner3",
+        "spell_value": 1,
+        "spell_rare": 2,
+        "spell_desc": "赋予【扫盘】2回合",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 23,
+        "spell_name": "2346浏览器",
+        "spell_type": "Buff",
+        "spell_shape": "Corner3",
+        "spell_value": 1,
+        "spell_rare": 2,
+        "spell_desc": "赋予【广告】2回合",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 24,
+        "spell_name": "缓冲",
+        "spell_type": "Speical",
+        "spell_shape": "Corner3",
+        "spell_value": 1,
+        "spell_rare": 3,
+        "spell_desc": "（X≥5）下一次受到的伤害变为1",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 25,
+        "spell_name": "超频",
+        "spell_type": "Speical",
+        "spell_shape": "Corner3",
+        "spell_value": 1,
+        "spell_rare": 1,
+        "spell_desc": "添加X层【超频】",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 26,
+        "spell_name": "零点（攻）",
+        "spell_type": "Damage",
+        "spell_shape": "Line2",
+        "spell_value": 1,
+        "spell_rare": 1,
+        "spell_desc": "（X=0）造成5点伤害",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 27,
+        "spell_name": "零点（防）",
+        "spell_type": "Buff",
+        "spell_shape": "Line2",
+        "spell_value": 1,
+        "spell_rare": 1,
+        "spell_desc": "（X=0）获得5点护盾",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 28,
+        "spell_name": "调参（+1）",
+        "spell_type": "Passive",
+        "spell_shape": "SmallRect",
+        "spell_value": 1,
+        "spell_rare": 1,
+        "spell_desc": "X+1",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 29,
+        "spell_name": "调参（+2）",
+        "spell_type": "Passive",
+        "spell_shape": "SmallRect",
+        "spell_value": 2,
+        "spell_rare": 2,
+        "spell_desc": "X+2",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 30,
+        "spell_name": "调参（+3）",
+        "spell_type": "Passive",
+        "spell_shape": "SmallRect",
+        "spell_value": 3,
+        "spell_rare": 2,
+        "spell_desc": "X+3",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 31,
+        "spell_name": "调参（-1）",
+        "spell_type": "Passive",
+        "spell_shape": "SmallRect",
+        "spell_value": -1,
+        "spell_rare": 1,
+        "spell_desc": "X-1",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 32,
+        "spell_name": "调参（-2）",
+        "spell_type": "Passive",
+        "spell_shape": "SmallRect",
+        "spell_value": -2,
+        "spell_rare": 2,
+        "spell_desc": "X-2",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 33,
+        "spell_name": "调参（-3）",
+        "spell_type": "Passive",
+        "spell_shape": "SmallRect",
+        "spell_value": -3,
+        "spell_rare": 2,
+        "spell_desc": "X-3",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 34,
+        "spell_name": "调参（*2）",
+        "spell_type": "Passive",
+        "spell_shape": "Line2",
+        "spell_value": 2,
+        "spell_rare": 3,
+        "spell_desc": "X*2",
+        "spell_trigger": true
+    },
+    {
+        "spell_id": 35,
+        "spell_name": "调参（±）",
+        "spell_type": "Passive",
+        "spell_shape": "Line2",
+        "spell_value": 1,
+        "spell_rare": 3,
+        "spell_desc": "X正负反转",
+        "spell_trigger": true
     }
 ]
+

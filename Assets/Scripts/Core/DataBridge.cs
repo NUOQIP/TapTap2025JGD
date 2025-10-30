@@ -189,10 +189,10 @@ namespace CardCore.Integration
         /// <summary>
         /// 初始化战斗系统
         /// </summary>
-        public void InitializeBattle(string playerName, int playerHp, string enemyName, int enemyHp)
+        public void InitializeBattle(string playerName, int playerHp, int enemyId, string enemyName, int enemyHp)
         {
-            var player = new Unit(playerName, playerHp);
-            var enemy = new Unit(enemyName, enemyHp);
+            var player = new Unit(-1, playerName, playerHp);
+            var enemy = new Unit(enemyId, enemyName, enemyHp);
 
             BattleSystem = new BattleSystem.BattleSystem(player, enemy);
             PlayerCardSystem = new CardSystem.CardSystem();

@@ -16,6 +16,7 @@ public class GameManager : MonoBehaviour
     [Header("战斗设置")]
     [SerializeField] private string playerName = "玩家";
     [SerializeField] private int playerMaxHp = 100;
+    [SerializeField] private int enemyId = 0;
     [SerializeField] private string enemyName = "敌人";
     [SerializeField] private int enemyMaxHp = 80;
     [SerializeField] private int timelineLength = 10;
@@ -154,8 +155,8 @@ public class GameManager : MonoBehaviour
         Log("=== Starting New Battle ===");
 
         // 创建战斗单位
-        var player = new Unit(playerName, playerMaxHp);
-        var enemy = new Unit(enemyName, enemyMaxHp);
+        var player = new Unit(-1, playerName, playerMaxHp);
+        var enemy = new Unit(enemyId, enemyName, enemyMaxHp);
 
         // 初始化战斗系统
         battleSystem = new CardCore.BattleSystem.BattleSystem(player, enemy, timelineLength, maxTurns);
@@ -212,7 +213,7 @@ public class GameManager : MonoBehaviour
         currentLevel = level;
 
         // 使用关卡配置创建战斗单位
-        var player = new Unit(playerName, playerMaxHp);
+        var player = new Unit(-1, playerName, playerMaxHp);
         string enemyNameFinal = level.enemyName;
         int enemyHpFinal = level.enemyMaxHp;
         if (level.enemyDefinition != null)
@@ -220,7 +221,8 @@ public class GameManager : MonoBehaviour
             enemyNameFinal = string.IsNullOrEmpty(level.enemyDefinition.displayName) ? enemyNameFinal : level.enemyDefinition.displayName;
             enemyHpFinal = level.enemyDefinition.baseHp > 0 ? level.enemyDefinition.baseHp : enemyHpFinal;
         }
-        var enemy = new Unit(enemyNameFinal, enemyHpFinal);
+        enemyId = level.enemyDefinition != null ? level.enemyDefinition.id : enemyId;
+        var enemy = new Unit(enemyId, enemyNameFinal, enemyHpFinal);
 
         // 初始化战斗系统
         battleSystem = new CardCore.BattleSystem.BattleSystem(player, enemy, level.timelineLength, level.maxTurns);

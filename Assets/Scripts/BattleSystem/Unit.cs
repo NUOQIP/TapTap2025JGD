@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BattleSystem;
@@ -9,15 +10,43 @@ namespace CardCore.BattleSystem
     {
         public string Name { get; private set; }
         public int MaxHp { get; private set; }
-        public int Hp { get; private set; }
-        public int Shield { get; private set; }
+        private int _hp;
+        public int Hp 
+        {
+            get => _hp;
+            private set
+            {
+                if (_hp != value)
+                {
+                    _hp = value;
+                    OnPropertyChanged(this);
+                }
+            }
+        }
+        private int _shield;
+        public int Shield {
+            get => _shield;
+            private set
+            {
+                if (_shield != value)
+                {
+                    _shield = value;
+                    OnPropertyChanged(this);
+                }
+            }
+        }
+        
+        public int Id { get; private set; }
+        
         private List<Buff> buffs = new List<Buff>();
         
-        // 公共属性用于访问buffs列表
         public IReadOnlyList<Buff> Buffs => buffs;
 
-        public Unit(string name, int maxHp, int? hp = null, int shield = 0)
+        public Action<Unit> OnPropertyChanged = delegate { };
+        
+        public Unit(int id, string name, int maxHp, int? hp = null, int shield = 0)
         {
+            Id = id;
             Name = name;
             MaxHp = maxHp;
             Hp = hp ?? maxHp;
@@ -112,11 +141,13 @@ namespace CardCore.BattleSystem
             }
             
             buffs.Add(buff);
+            OnPropertyChanged.Invoke(this);
         }
 
         public void RemoveBuff(Buff buff)
         {
             buffs.Remove(buff);
+            OnPropertyChanged.Invoke(this);
         }
 
         public bool HasBuff(string buffType)

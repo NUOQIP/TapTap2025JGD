@@ -47,7 +47,7 @@ namespace CardCore.CardSystem
         {
             new Vector2Int(1, 1), new Vector2Int(1, 2), new Vector2Int(1, 3)
         };
-
+        
         public Card(int cardId, string cardName, int value = 5, Vector2Int? valueLocation = null)
         {
             CardId = cardId;

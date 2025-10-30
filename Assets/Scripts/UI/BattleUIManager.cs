@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
+using BattleSystem;
 using CardCore.BattleSystem;
 using CardCore.CardSystem;
 using UI;
@@ -24,6 +25,21 @@ namespace CardCore.UI
         [SerializeField] private Transform handCardContainer;
         [SerializeField] private GameObject cardViewPrefab;
         
+        [Header("Top Panel")]
+        [SerializeField] private TextMeshProUGUI playerNameText;
+        [SerializeField] private TextMeshProUGUI playerHPText;
+        [SerializeField] private TextMeshProUGUI playerShieldText;
+        [SerializeField] private RectTransform playerBuffContainer;
+        [SerializeField] private Image playerImage;
+        
+        [SerializeField] private TextMeshProUGUI enemyNameText;
+        [SerializeField] private TextMeshProUGUI enemyHPText;
+        [SerializeField] private TextMeshProUGUI enemyShieldText;
+        [SerializeField] private RectTransform enemyBuffContainer;
+        [SerializeField] private Image enemyImage;
+
+        [SerializeField] private GameObject buffPrefab;
+        
         [Header("Settings")]
         [SerializeField] private int maxLogLines = 20;
         
@@ -44,9 +60,60 @@ namespace CardCore.UI
             }
             
             UpdateUI();
+            enemyImage.sprite = Resources.Load<Sprite>("Sprites/Monster/"+battle.Enemy.Id);
+            enemyNameText.text = battle.Enemy.Name;
+            battle.Player.OnPropertyChanged+= OnUnitPropertyChanged;
+            battle.Enemy.OnPropertyChanged+= OnUnitPropertyChanged;
+            OnUnitPropertyChanged(battle.Player);
+            OnUnitPropertyChanged(battle.Enemy);
             Log("战斗开始！");
         }
 
+        private void OnUnitPropertyChanged(Unit unit)
+        {
+            if (unit == battleSystem.Player)
+            {
+                if (playerHPText)
+                    playerHPText.text = $"HP: {unit.Hp}/{unit.MaxHp}";
+                if (playerShieldText)
+                    playerShieldText.text = $"护盾: {unit.Shield}";
+                if (playerBuffContainer)
+                {
+                    // 清空现有Buff图标
+                    foreach (Transform child in playerBuffContainer)
+                    {
+                        Destroy(child.gameObject);
+                    }
+                    foreach (var buff in unit.Buffs)
+                    {
+                        if(buff is not BuffExtended buffExtended) throw new System.Exception("Buff is not BuffExtended type");
+                        Sprite sprite = Resources.Load<Sprite>("Sprites/UI/Buff/" + buffExtended.Id);
+                        Instantiate(buffPrefab, playerBuffContainer).GetComponent<Image>().sprite = sprite;
+                    }
+                }
+            }
+            else if (unit == battleSystem.Enemy)
+            {
+                if (enemyHPText != null)
+                    enemyHPText.text = $"HP: {unit.Hp}/{unit.MaxHp}";
+                if (enemyShieldText != null)
+                    enemyShieldText.text = $"护盾: {unit.Shield}";
+                if (enemyBuffContainer != null)
+                {
+                    // 清空现有Buff图标
+                    foreach (Transform child in enemyBuffContainer)
+                    {
+                        Destroy(child.gameObject);
+                    }
+                    foreach (var buff in unit.Buffs)
+                    {
+                        Sprite sprite = Resources.Load<Sprite>("Sprites/UI/Buff/" + buff.Name);
+                        Instantiate(buffPrefab, enemyBuffContainer).GetComponent<Image>().sprite = sprite;
+                    }
+                }
+            }
+        }
+        
         public void UpdateUI()
         {
             if (battleSystem != null)
