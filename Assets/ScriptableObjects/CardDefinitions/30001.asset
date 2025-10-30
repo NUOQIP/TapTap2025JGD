@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5e7e92abdf941269b529c690f34ec66, type: 3}
+  m_Name: 30001
+  m_EditorClassIdentifier: 
+  cardId: 30001
+  cardName: "\u521D\u59CB\u5361\u724C"
+  xValue: 1
+  valueLocation: {x: 1, y: 1}
+  backpackExec:
+  - {x: 2, y: 1}
+  - {x: 2, y: 2}
+  - {x: 2, y: 3}
+  spells:
+  - location: {x: 0, y: 0}
+    rotation: 0
+    allowOverwrite: 0
+    replaceExistingNumber: 0

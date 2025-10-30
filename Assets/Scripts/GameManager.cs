@@ -365,14 +365,9 @@ public class GameManager : MonoBehaviour
     {
         for (int i = 0; i < 3; i++)
         {
-            // 随机数值（可按需调整范围）
-            int value = UnityEngine.Random.Range(5, 13); // [5,12]
-
-            // 基础卡：含一个Number词条，默认位置(1,1)，默认执行路径(1,1)->(1,2)->(1,3)
-            var card = new Card(value + 2000 + i, $"AttackCard_{i + 1}", value);
-
-            // 添加一个【攻击】触发词条（SmallRect，触发型）
-            var attackSpell = new global::CardSystem.Spell(2);
+            var card = new Card(30001+i, $"初始卡牌");
+            
+            var attackSpell = new CardSystem.Spell(1);
 
             // 优先放在执行路径中点(1,2)，若失败则尝试(1,3)->(1,1)
             var candidatePositions = new UnityEngine.Vector2Int[]
@@ -391,8 +386,7 @@ public class GameManager : MonoBehaviour
                     break;
                 }
             }
-
-            // 若仍未放置成功，做一次随机尝试（保证一定成功概率）
+            
             if (!placed)
             {
                 for (int t = 0; t < 20 && !placed; t++)

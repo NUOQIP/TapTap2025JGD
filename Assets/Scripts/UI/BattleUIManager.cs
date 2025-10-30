@@ -124,6 +124,8 @@ namespace CardCore.UI
                 if (roundText != null)
                     roundText.text = $"轮次: {battleSystem.Round}";
             }
+            OnUnitPropertyChanged(battleSystem.Player);
+            OnUnitPropertyChanged(battleSystem.Enemy);
         }
 
         public void Log(string message)
