@@ -363,9 +363,9 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void GenerateInitialAttackDeck3(CardCore.CardSystem.CardSystem cardSystem)
     {
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 5; i++)
         {
-            var card = new Card(30001+i, $"初始卡牌", 1);
+            var card = new Card(30001+i, $"初始卡牌", 5);
             
             var attackSpell = new CardSystem.Spell(1);
 
