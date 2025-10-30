@@ -346,12 +346,7 @@ namespace CardCore.UI
         private void LoadAvailableSpells()
         {
             availableSpells.Clear();
-
-            availableSpells.Add(new Spell(-1, "伤害", SpellType.Damage, SpellShape.SmallRect, 10, 0, "造成10点伤害", true));
-            availableSpells.Add(new Spell(-1, "护盾", SpellType.Buff, SpellShape.Corner3, 5, 0, "获得5点护盾", true));
-            availableSpells.Add(new Spell(-1, "抽牌", SpellType.Draw, SpellShape.SmallRect, 2, 0, "抽2张牌", true));
-            availableSpells.Add(new Spell(-1, "治疗", SpellType.Buff, SpellShape.SmallRect, 8, 0, "恢复8点生命", false));
-            availableSpells.Add(new Spell(-1, "弃牌", SpellType.Discard, SpellShape.SmallRect, 1, 0, "弃1张牌", false));
+            availableSpells.AddRange(GameManager.Instance.PlayerInventory.GetAllSpells());
         }
 
         /// <summary>
@@ -631,6 +626,7 @@ namespace CardCore.UI
                                 if (toReturn != null)
                                 {
                                     availableSpells.Add(toReturn);
+                                    GameManager.Instance.PlayerInventory.Spells.Add(toReturn);
                                     CreateSpellItem(toReturn);
                                 }
                                 RefreshSpellSlots();
@@ -732,6 +728,7 @@ namespace CardCore.UI
             if (spell == null) return;
 
             availableSpells.Remove(spell);
+            GameManager.Instance.PlayerInventory.Spells.Remove(spell);
 
             if (spellItemMap.TryGetValue(spell, out var go) && go != null)
             {

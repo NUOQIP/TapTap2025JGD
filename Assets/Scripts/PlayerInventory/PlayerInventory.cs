@@ -12,8 +12,7 @@ namespace CardCore.Inventory
 
         public List<Card> Cards { get; private set; }      // 拥有的卡牌
         public List<Spell> Spells { get; private set; }    // 拥有的词条
-
-
+        
         public PlayerInventory()
         {
             Cards = new List<Card>();
