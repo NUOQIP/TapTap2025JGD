@@ -4873,7 +4873,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &773727475
 RectTransform:
   m_ObjectHideFlags: 0
@@ -8920,8 +8920,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.1, y: 0.2}
   m_AnchorMax: {x: 0.9, y: 0.8}
-  m_AnchoredPosition: {x: 71.57175, y: 9.099998}
-  m_SizeDelta: {x: -26.3416, y: -58.1709}
+  m_AnchoredPosition: {x: 76.8, y: 10.5678}
+  m_SizeDelta: {x: -26.3416, y: -63.9161}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1418153973
 MonoBehaviour:
@@ -10240,8 +10240,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.1, y: 0.2}
   m_AnchorMax: {x: 0.9, y: 0.8}
-  m_AnchoredPosition: {x: 71.572, y: -43}
-  m_SizeDelta: {x: -26.342, y: -58.1709}
+  m_AnchoredPosition: {x: 76.8, y: -44.4}
+  m_SizeDelta: {x: -26.342, y: -65.6839}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1612346716
 MonoBehaviour:
@@ -12470,7 +12470,7 @@ MonoBehaviour:
   checkInterval: 20
   moveDuration: 0.5
   moveEase: 6
-  pixelsPerTimeUnit: 109
+  pixelsPerTimeUnit: 96
   initialPosition: {x: 0, y: 0, z: 0}
 --- !u!1 &2069550594
 GameObject:
