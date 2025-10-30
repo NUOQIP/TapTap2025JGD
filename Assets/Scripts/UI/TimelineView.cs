@@ -1,25 +1,13 @@
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using TMPro;
 using System.Collections.Generic;
 using CardCore.BattleSystem;
 using UI;
 
 namespace CardCore.UI
 {
-    /// <summary>
-    /// 时间轴类型
-    /// </summary>
-    public enum TimelineType
-    {
-        Player,  // 玩家时间轴（可交互）
-        Enemy    // 敌人时间轴（不可交互）
-    }
+    public enum TimelineType { Player, Enemy }
 
-    /// <summary>
-    /// 时间轴视图 - 可视化时间轴和卡牌放置
-    /// </summary>
     public class TimelineView : MonoBehaviour
     {
         [Header("Timeline Settings")]
@@ -27,9 +15,9 @@ namespace CardCore.UI
         [SerializeField] private TimelineType timelineType = TimelineType.Player;
 
         [Header("Visual")]
-        [SerializeField] private Color emptySlotColor = Color.gray;
-        [SerializeField] private Color playerSlotColor = Color.blue;
-        [SerializeField] private Color enemySlotColor = Color.red;
+        [SerializeField] private Color emptySlotColor = Color.gray;   // 普通（空槽）
+        [SerializeField] private Color playerSlotColor = Color.blue;  // 占用高亮色（玩家）
+        [SerializeField] private Color enemySlotColor = Color.red;    // 占用高亮色（敌人）
         [SerializeField] private Color conflictSlotColor = Color.yellow;
 
         private List<TimeSlotUI> timeSlots = new List<TimeSlotUI>();
@@ -48,39 +36,29 @@ namespace CardCore.UI
         private void InitializeTimeSlots()
         {
             timeSlots.Clear();
-            
             if (timelineContainer == null)
             {
-                Debug.LogError("[TimelineView] timelineContainer未设置！请在Inspector中设置TimelineContainer字段。");
+                Debug.LogError("[TimelineView] timelineContainer未设置！");
                 return;
             }
-            
-            // 从TimelineContainer中获取所有TimeSlotUI组件
-            var existingSlots = timelineContainer.GetComponentsInChildren<TimeSlotUI>();
-            
-            if (existingSlots.Length == 0)
+
+            var existing = timelineContainer.GetComponentsInChildren<TimeSlotUI>();
+            if (existing.Length == 0)
             {
-                Debug.LogWarning("[TimelineView] TimelineContainer中没有找到TimeSlotUI组件。请确保每个TimeSlot对象都有TimeSlotUI脚本。");
+                Debug.LogWarning("[TimelineView] 容器中没有 TimeSlotUI");
                 return;
             }
-            
-            Debug.Log($"[TimelineView] 找到 {existingSlots.Length} 个TimeSlot");
-            
-            foreach (var slot in existingSlots)
-            {
-                timeSlots.Add(slot);
-            }
-            
-            // 按照名字排序，确保顺序正确（TimeSlot 0, TimeSlot 1, ...）
+
+            timeSlots.AddRange(existing);
             timeSlots.Sort((a, b) => string.Compare(a.name, b.name, System.StringComparison.Ordinal));
-            
-            // 重新初始化每个槽位的索引
+
             for (int i = 0; i < timeSlots.Count; i++)
             {
                 timeSlots[i].Initialize(i);
+                var anim = timeSlots[i].GetComponent<TimeSlotAnimator>();
+                if (anim != null) anim.SetBaseColor(emptySlotColor, applyImmediately: true);
+                timeSlots[i].SetEmpty();
             }
-            
-            Debug.Log($"[TimelineView] TimeSlots初始化完成，共 {timeSlots.Count} 个");
         }
 
         public void SetTimeline(Timeline timelineData)
@@ -94,196 +72,150 @@ namespace CardCore.UI
             if (timeline == null) return;
             foreach (var slot in timeSlots)
             {
-                slot.SetEmpty();
+                if (slot.IsOccupied)
+                {
+                    slot.GetComponent<TimeSlotAnimator>()?.SetBaseColor(playerSlotColor, applyImmediately: true);
+                }
+                else
+                {
+                    slot.GetComponent<TimeSlotAnimator>()?.SetBaseColor(emptySlotColor, applyImmediately: true);
+                }
+                
             }
-            // TODO: 根据timeline数据更新UI
         }
 
         public bool IsPointerOverTimeline(Vector2 screenPosition)
         {
-            // 只有玩家时间轴才能交互
-            if (timelineType != TimelineType.Player)
-            {
-                return false;
-            }
-
-            // 获取Canvas的相机（如果有）
+            if (timelineType != TimelineType.Player) return false;
             Canvas canvas = GetComponentInParent<Canvas>();
             Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
-            
-            bool result = RectTransformUtility.RectangleContainsScreenPoint(rectTransform, screenPosition, cam);
-            Debug.Log($"[TimelineView-{timelineType}] IsPointerOverTimeline: {result}, Position: {screenPosition}");
-            return result;
+            return RectTransformUtility.RectangleContainsScreenPoint(rectTransform, screenPosition, cam);
         }
 
-        /// <summary>
-        /// 获取指定索引的时间槽UI
-        /// </summary>
-        public TimeSlotUI GetTimeSlot(int index)
-        {
-            if (index < 0 || index >= timeSlots.Count)
-                return null;
-            return timeSlots[index];
-        }
+        public TimeSlotUI GetTimeSlot(int index) => (index < 0 || index >= timeSlots.Count) ? null : timeSlots[index];
 
         public int GetTimeSlotAtPosition(Vector2 screenPosition)
         {
-            // 获取Canvas的相机（如果有）
             Canvas canvas = GetComponentInParent<Canvas>();
             Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
-            
+
             for (int i = 0; i < timeSlots.Count; i++)
             {
                 var slotRect = timeSlots[i].GetComponent<RectTransform>();
                 if (RectTransformUtility.RectangleContainsScreenPoint(slotRect, screenPosition, cam))
-                {
-                    Debug.Log($"[TimelineView] 找到时间槽: {i}, Position: {screenPosition}");
                     return i;
-                }
             }
-            Debug.Log($"[TimelineView] 未找到时间槽, Position: {screenPosition}, TimeSlots Count: {timeSlots.Count}");
             return -1;
         }
 
+        /// <summary>临时高亮脉冲，不改变占用状态/最终颜色。</summary>
         public void HighlightSlot(int timeSlot, bool isPlayer, bool hasConflict = false)
         {
             if (timeSlot < 0 || timeSlot >= timeSlots.Count) return;
-            Color color = hasConflict ? conflictSlotColor : (isPlayer ? playerSlotColor : enemySlotColor);
-            timeSlots[timeSlot].SetOccupied(color);
+
+            Color pulse = hasConflict ? conflictSlotColor : (isPlayer ? playerSlotColor : enemySlotColor);
+
+            var anim = timeSlots[timeSlot].GetComponent<TimeSlotAnimator>();
+            if (anim != null)
+            {
+                anim.PlayHighlightTo(pulse);
+            }
         }
 
-        /// <summary>
-        /// 将卡牌UI挂载到指定时间槽，并根据卡牌执行时间占用多个槽位
-        /// </summary>
+        /// <summary>将卡牌挂到 startTimeSlot，按执行时长占用一段槽位，并设置为占用高亮色。</summary>
         public void AttachCardToSlot(int startTimeSlot, CardView cardView)
         {
-            if (startTimeSlot < 0 || startTimeSlot >= timeSlots.Count)
-            {
-                Debug.LogError($"[TimelineView] ❌ 无效的时间槽索引: {startTimeSlot}");
-                return;
-            }
-            
-            if (cardView == null || cardView.Card == null)
-            {
-                Debug.LogError($"[TimelineView] ❌ CardView或Card为空！");
-                return;
-            }
-            
-            // 获取卡牌的执行时间长度
+            if (startTimeSlot < 0 || startTimeSlot >= timeSlots.Count) { Debug.LogError($"[TimelineView] 无效索引: {startTimeSlot}"); return; }
+            if (cardView == null || cardView.Card == null) { Debug.LogError("[TimelineView] CardView/Card为空"); return; }
+
             int executionTime = cardView.Card.GetExecSpellCount();
-            
-            Debug.Log($"[TimelineView] 🎯 开始挂载卡牌 {cardView.Card.CardName}");
-            Debug.Log($"[TimelineView]   - 执行时间: {executionTime}");
-            Debug.Log($"[TimelineView]   - 起始槽位: {startTimeSlot}");
-            Debug.Log($"[TimelineView]   - 占用槽位: {startTimeSlot} 到 {startTimeSlot + executionTime - 1}");
-            
-            // ⭐ 1. 先检查所有槽位是否已被占用
+
+            // 1) UI 层占用检查（避免覆盖他人）
             for (int i = startTimeSlot; i < startTimeSlot + executionTime && i < timeSlots.Count; i++)
             {
                 if (timeSlots[i].IsOccupied)
                 {
-                    Debug.LogError($"[TimelineView] ❌ 时间槽 {i} 已被占用，无法挂载卡牌！");
+                    Debug.LogError($"[TimelineView] 时间槽 {i} 已被占用，无法挂载！");
                     return;
                 }
             }
-            
-            // ⭐ 2. 只在起始槽位显示卡牌UI
+
+            // 2) 起始槽显示卡牌
             timeSlots[startTimeSlot].AttachCard(cardView);
-            
-            // ⭐ 3. 将所有占用的时间槽标记为已占用（带动画）
+
+            // 3) 占用整段（最终落点色 = 占用色）
             Color occupiedColor = timelineType == TimelineType.Player ? playerSlotColor : enemySlotColor;
-            
+
             for (int i = startTimeSlot; i < startTimeSlot + executionTime && i < timeSlots.Count; i++)
             {
-                // 标记为已占用
                 timeSlots[i].SetOccupied(occupiedColor, isOccupied: true);
-                
-                // 播放占用动画（延迟播放，形成波浪效果）
+                var anim = timeSlots[i].GetComponent<TimeSlotAnimator>();
+                if (anim != null) anim.SetBaseColor(occupiedColor, applyImmediately: true);
+
+                // 4) 可选：波浪脉冲（回落到已设置好的 occupiedColor）
                 float delay = (i - startTimeSlot) * 0.05f;
-                StartCoroutine(PlaySlotOccupiedAnimation(i, delay));
-            }
-            
-            Debug.Log($"[TimelineView] ✅ 卡牌 {cardView.Card.CardName} 已成功挂载到时间轴");
-        }
-        
-        /// <summary>
-        /// 播放槽位被占用的动画
-        /// </summary>
-        private System.Collections.IEnumerator PlaySlotOccupiedAnimation(int slotIndex, float delay)
-        {
-            if (delay > 0)
-                yield return new UnityEngine.WaitForSeconds(delay);
-            
-            if (slotIndex >= 0 && slotIndex < timeSlots.Count)
-            {
-                var animator = timeSlots[slotIndex].GetComponent<TimeSlotAnimator>();
-                if (animator != null)
-                {
-                    animator.PlayHighlight();
-                }
+                StartCoroutine(PlaySlotOccupiedAnimation(i, delay, occupiedColor));
             }
         }
 
-        /// <summary>
-        /// 从指定时间槽移除卡牌，并清除所有被占用的槽位
-        /// </summary>
+        private System.Collections.IEnumerator PlaySlotOccupiedAnimation(int slotIndex, float delay, Color pulseColor)
+        {
+            if (delay > 0) yield return new UnityEngine.WaitForSeconds(delay);
+            if (slotIndex >= 0 && slotIndex < timeSlots.Count)
+            {
+                timeSlots[slotIndex].GetComponent<TimeSlotAnimator>()?.PlayHighlightTo(pulseColor);
+            }
+        }
+
+        /// <summary>释放以 startTimeSlot 开始、按卡牌执行时长占用的全部槽位，恢复为空槽色。</summary>
         public void RemoveCardFromSlot(int startTimeSlot)
         {
-            if (startTimeSlot < 0 || startTimeSlot >= timeSlots.Count)
-            {
-                Debug.LogError($"[TimelineView] ❌ 无效的时间槽索引: {startTimeSlot}");
-                return;
-            }
-            
-            // 获取该槽位上的卡牌
+            if (startTimeSlot < 0 || startTimeSlot >= timeSlots.Count) { Debug.LogError($"[TimelineView] 无效索引: {startTimeSlot}"); return; }
+
             var cardView = timeSlots[startTimeSlot].AttachedCard;
             if (cardView != null && cardView.Card != null)
             {
                 int executionTime = cardView.Card.GetExecSpellCount();
-                
-                Debug.Log($"[TimelineView] 🔓 开始移除卡牌 {cardView.Card.CardName}");
-                Debug.Log($"[TimelineView]   - 起始槽位: {startTimeSlot}");
-                Debug.Log($"[TimelineView]   - 释放槽位: {startTimeSlot} 到 {startTimeSlot + executionTime - 1}");
-                
-                // 清除卡牌UI
+
                 timeSlots[startTimeSlot].RemoveCard();
-                
-                // 清除所有占用的时间槽（带动画）
+
                 for (int i = startTimeSlot; i < startTimeSlot + executionTime && i < timeSlots.Count; i++)
                 {
                     timeSlots[i].SetOccupied(emptySlotColor, isOccupied: false);
-                    
-                    // 播放释放动画
-                    var animator = timeSlots[i].GetComponent<TimeSlotAnimator>();
-                    if (animator != null)
+                    var anim = timeSlots[i].GetComponent<TimeSlotAnimator>();
+                    if (anim != null)
                     {
-                        animator.PlayUnhighlight();
+                        anim.SetBaseColor(emptySlotColor, applyImmediately: true);
+                        anim.PlayCardRemoved();
                     }
                 }
-                
-                Debug.Log($"[TimelineView] ✅ 卡牌已移除，时间槽 {startTimeSlot} 到 {startTimeSlot + executionTime - 1} 已释放");
             }
             else
             {
-                // 如果没有卡牌信息，只清空当前槽位
-                Debug.LogWarning($"[TimelineView] ⚠️ 时间槽 {startTimeSlot} 没有卡牌，只清空当前槽位");
                 timeSlots[startTimeSlot].RemoveCard();
                 timeSlots[startTimeSlot].SetOccupied(emptySlotColor, isOccupied: false);
+                var anim = timeSlots[startTimeSlot].GetComponent<TimeSlotAnimator>();
+                if (anim != null)
+                {
+                    anim.SetBaseColor(emptySlotColor, applyImmediately: true);
+                    anim.PlayCardRemoved();
+                }
             }
         }
 
-        /// <summary>
-        /// 清空所有时间槽
-        /// </summary>
         public void ClearAllSlots()
         {
             foreach (var slot in timeSlots)
             {
                 slot.RemoveCard();
-                slot.SetOccupied(emptySlotColor, isOccupied: false);  // ⭐ 正确清除占用状态
+                slot.SetOccupied(emptySlotColor, isOccupied: false);
+                var anim = slot.GetComponent<TimeSlotAnimator>();
+                if (anim != null)
+                {
+                    anim.SetBaseColor(emptySlotColor, applyImmediately: true);
+                    anim.PlayUnhighlight();
+                }
             }
-            Debug.Log("[TimelineView] 所有时间槽已清空");
         }
     }
 }
-
