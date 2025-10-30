@@ -365,7 +365,7 @@ public class GameManager : MonoBehaviour
     {
         for (int i = 0; i < 3; i++)
         {
-            var card = new Card(30001+i, $"初始卡牌");
+            var card = new Card(30001+i, $"初始卡牌", 1);
             
             var attackSpell = new CardSystem.Spell(1);
 
