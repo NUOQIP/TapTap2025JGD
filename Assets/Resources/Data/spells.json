@@ -2,8 +2,8 @@
     {
         "spell_id": 1,
         "spell_name": "火球术",
-        "spell_type": "damage",
-        "spell_shape": "small_rect",
+        "spell_type": "Damage",
+        "spell_shape": "SmallRect",
         "spell_value": 10,
         "spell_rare": 1,
         "spell_desc": "释放超级巨大的火球对敌人造成X伤害",
@@ -12,8 +12,8 @@
     {
         "spell_id": 2,
         "spell_name": "抽牌术",
-        "spell_type": "draw",
-        "spell_shape": "line_2",
+        "spell_type": "Draw",
+        "spell_shape": "Line2",
         "spell_value": 2,
         "spell_rare": 2,
         "spell_desc": "发动神秘的力量从抽排堆抽取X张牌",
@@ -23,8 +23,8 @@
     {
         "spell_id": 3,
         "spell_name": "暴击火球",
-        "spell_type": "damage",
-        "spell_shape": "small_rect",
+        "spell_type": "Damage",
+        "spell_shape": "SmallRect",
         "spell_value": 10,
         "spell_rare": 3,
         "spell_desc": "造成双倍伤害的火球",

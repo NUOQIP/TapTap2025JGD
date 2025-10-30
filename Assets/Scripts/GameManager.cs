@@ -370,16 +370,7 @@ public class GameManager : MonoBehaviour
             var card = new Card(value + 2000 + i, $"AttackCard_{i + 1}", value);
 
             // 添加一个【攻击】触发词条（SmallRect，触发型）
-            var attackSpell = new global::CardSystem.Spell(
-                -1,
-                name: "Attack",
-                type: global::CardSystem.SpellType.Damage,
-                shape: global::CardSystem.SpellShape.SmallRect,
-                value: 0,
-                rare: 0,
-                desc: "造成等同于卡牌数值的伤害",
-                trigger: true
-            );
+            var attackSpell = new global::CardSystem.Spell(2);
 
             // 优先放在执行路径中点(1,2)，若失败则尝试(1,3)->(1,1)
             var candidatePositions = new UnityEngine.Vector2Int[]
