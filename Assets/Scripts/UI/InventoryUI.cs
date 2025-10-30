@@ -633,7 +633,6 @@ namespace CardCore.UI
                                     availableSpells.Add(toReturn);
                                     CreateSpellItem(toReturn);
                                 }
-                                currentEditingCard.PruneExecCellsWithoutTriggers();
                                 RefreshSpellSlots();
                             }
                         });
@@ -694,9 +693,6 @@ namespace CardCore.UI
             if (placed)
             {
                 RemoveSpellFromBackpack(baseSpell);
-
-                int pid = currentEditingCard.GetSpellIdAt(cell.x, cell.y);
-                if (pid >= 0) currentEditingCard.EnsureExecIncludesPlacement(pid, null);
 
                 RefreshSpellSlots();
                 Debug.Log($"Added {baseSpell.Name} at cell ({cell.x},{cell.y}) rot={rotation}");
