@@ -4815,7 +4815,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: -5.227173, y: 0}
-  m_SizeDelta: {x: 10.454, y: 5}
+  m_SizeDelta: {x: 10.454, y: 10}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &761493731
 MonoBehaviour:
@@ -5131,6 +5131,8 @@ GameObject:
   m_Component:
   - component: {fileID: 795981674}
   - component: {fileID: 795981675}
+  - component: {fileID: 795981677}
+  - component: {fileID: 795981676}
   m_Layer: 5
   m_Name: SpellSlotsPanel
   m_TagString: Untagged
@@ -5154,8 +5156,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.4}
   m_AnchorMax: {x: 1, y: 0.85}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -600, y: 0}
+  m_AnchoredPosition: {x: 11.9874, y: 16.5541}
+  m_SizeDelta: {x: -576.0253, y: 33.1081}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &795981675
 MonoBehaviour:
@@ -5181,6 +5183,44 @@ MonoBehaviour:
   m_Spacing: {x: 10, y: 10}
   m_Constraint: 0
   m_ConstraintCount: 2
+--- !u!114 &795981676
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 795981673}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 6c0c44402e958084294d7256967aabc0, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &795981677
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 795981673}
+  m_CullTransparentMesh: 1
 --- !u!1 &801622514
 GameObject:
   m_ObjectHideFlags: 0
@@ -8026,6 +8066,8 @@ MonoBehaviour:
   closeButton: {fileID: 1477571750}
   titleText: {fileID: 426599492}
   execLineLayer: {fileID: 1567393002}
+  PREVIEW_GREEN: {r: 0, g: 1, b: 0, a: 0.35}
+  PREVIEW_RED: {r: 1, g: 0, b: 0, a: 0.35}
   cardEditorPanel: {fileID: 0}
   cardNameText: {fileID: 829109700}
   cardDescText: {fileID: 0}
@@ -9262,8 +9304,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.95, y: 0.95}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -25, y: -25}
-  m_SizeDelta: {x: 50, y: 50}
+  m_AnchoredPosition: {x: -25, y: 7.2919}
+  m_SizeDelta: {x: 50, y: -14.5838}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1477571750
 MonoBehaviour:
@@ -9322,7 +9364,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0, b: 0, a: 1}
+  m_Color: {r: 0.122641504, g: 0.122641504, b: 0.122641504, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -9654,7 +9696,7 @@ CanvasGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1567393001}
   m_Enabled: 1
-  m_Alpha: 1
+  m_Alpha: 0.5
   m_Interactable: 0
   m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
